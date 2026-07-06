@@ -8,6 +8,8 @@
 
 * [app-launcher](./app-launcher/readme.md) - būdas instaliuoti programas į atskirus katalogus, neužteršiant sistemos PATH kintamojo ir išvengiant apribojimų, kuriant įprastines simbolines nuorodas PATH kintamajame nurodytuose aplankuose.
 
+* [data-tree](./data-tree/readme.md) - duomenų medis
+
 * file-manager - failų tvarkyklių scenarijai
 
   * [Nautilaus scenarijai](./file-manager/nautilus-scripts/readme.lt.md)
