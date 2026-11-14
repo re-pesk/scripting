@@ -1,11 +1,14 @@
 # shellcheck shell=bash
 
-restricted="$(sysctl kernel.apparmor_restrict_unprivileged_userns)"
+cat <<EOF | sudo tee /etc/apparmor.d/programos-appimage
+abi <abi/4.0>,
+include <tunables/global>
 
-if (( restricted == 1 )); then
-  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-fi
+profile programos-appimage /home/$USER/Programos/**.AppImage flags=(unconfined) {
+  userns,
 
-if [[ ! -f /etc/sysctl.d/60-apparmor-namespace.conf ]]; then
-  echo "kernel.apparmor_restrict_unprivileged_userns=0" | sudo tee /etc/sysctl.d/60-apparmor-namespace.conf
-fi
+  include if exists <local/programos-appimage>
+}
+EOF
+
+sudo systemctl reload apparmor
