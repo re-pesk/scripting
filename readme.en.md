@@ -1,4 +1,4 @@
-[\[&nbsp;&uarr;&nbsp;\]](./README.md "Go toward the start page")
+[\[&nbsp;&uarr;&nbsp;\]](./readme.md "Go toward the start page")
 
 *[Lithuanian](./readme.lt.md)*
 
@@ -11,4 +11,4 @@
 
 ---
 
-* [Shell coding rules for AI](./shell_coding_rules.md)
+* [Shell coding rules](coding_rules.en.md)

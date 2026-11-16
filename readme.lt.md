@@ -1,4 +1,4 @@
-[\[&nbsp;&uarr;&nbsp;\]](./README.md "Eiti link pradinio puslapio")
+[\[&nbsp;&uarr;&nbsp;\]](./readme.md "Eiti link pradinio puslapio")
 
 *[Angliškai](./readme.en.md)*
 
@@ -11,4 +11,4 @@
 
 ---
 
-* [Apvalkalų kodo stiliaus taisyklės, skirtos DI](./shell_coding_rules.md)
+* [Apvalkalų programinio kodo taisyklės](coding_rules.lt.md)
