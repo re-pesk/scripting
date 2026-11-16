@@ -1,4 +1,6 @@
-[Grįžti &#x2BA2;](../readme.md "Grįžti")
+[\[&nbsp;&uarr;&nbsp;\]](../readme.lt.md "Eiti link pradinio puslapio")
+
+*[Programinio kodo taisyklės](coding_rules.lt.md)*
 
 # data-tree - Duomenų medis
 
