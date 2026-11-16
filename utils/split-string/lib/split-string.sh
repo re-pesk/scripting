@@ -13,6 +13,22 @@ case "${script_name}" in
     ;;
 esac
 
+# Jeigu SPLIT_STRING_LIB_LOADED kintamasis sukurtas ir turi reikšmę "true", failo įterpimas nutraukiamas
+# If variable SPLIT_STRING_LIB_LOADED exists and has value "true", sourcing of file is terminated.
+if [ -n "${SPLIT_STRING_LIB_LOADED}" ] && [ "${SPLIT_STRING_LIB_LOADED}" = "true" ]; then
+  if [ "${DEBUG}" = 1 ]; then
+    # shellcheck disable=SC2016
+    case "${LANG%".UTF-8"}" in
+      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.' 'real-path.sh' >&2 ;;
+      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.' 'real-path.sh' >&2 ;;
+    esac
+  fi
+  # shellcheck disable=SC2317
+  return 0 2>/dev/null || exit 1
+fi
+
+SPLIT_STRING_LIB_LOADED="true"
+
 # Generate the control character RS (Record Separator, ASCII 30) according to POSIX
 RS=$(printf '\036')
 
@@ -21,9 +37,9 @@ RS=$(printf '\036')
 # ==============================================================================
 # Description: Splits text by a given delimiter and returns parts joined by join_with.
 # Arguments:
-#   (-d=*|-delim=*|--delim=*)         : Input delimiter string.
-#   (-j=*|-join_with=*|--join_with=*) : Output join string (default: "").
-#   Last argument                     : Input text to be processed.
+#   ( --delim=*     | -delim=*     | -d=* )  :  Input delimiter string.
+#   ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: "").
+#   Last argument                            :  Input text to be processed.
 # ==============================================================================
 split_string() (
   delim=""
@@ -33,34 +49,38 @@ split_string() (
   # Argument processing (with double parentheses for case patterns)
   while [ $# -gt 0 ]; do
     case "$1" in
-      (-d=*|-delim=*|--delim=*)         delim="${1#*=}"; shift ;;
-      (-j=*|-join_with=*|--join_with=*) join_with="${1#*=}"; shift ;;
-      (*)                               input_string="$1"; shift ;;
+      ( --delim=*     | -delim=*     | -d=* ) delim="${1#*=}" ;;
+      ( --join_with=* | -join_with=* | -j=* ) join_with="${1#*=}" ;;
+      ( * )                                   input_string="$1" ;;
     esac
+    shift
   done
 
-  if [ -z "$input_string" ]; then
+  if [ -z "${input_string}" ]; then
     return
   fi
 
   # CASE A: Delimiter not provided or empty -> split character by character
-  if [ -z "$delim" ]; then
+  if [ -z "${delim}" ]; then
     while [ "${#input_string}" -gt 1 ]; do
       char="${input_string%"${input_string#?}"}"
-      printf '%s%s' "$char" "$join_with"
+      printf '%s%s' "${char}" "${join_with}"
       input_string="${input_string#?}"
     done
-    printf '%s' "$input_string"
-    return
+    printf '%s' "${input_string}"
+    return 0
   fi
 
   # CASE B: Delimiter provided -> split by the specified string
-  while [ "${input_string#*"$delim"}" != "$input_string" ]; do
-    current_part="${input_string%%"$delim"*}"
-    printf '%s%s' "$current_part" "$join_with"
-    input_string="${input_string#*"$delim"}"
+  while case "${input_string}" in
+    ( *"${delim}"* ) true;;
+    ( * ) false;;
+    esac; do
+    current_part="${input_string%%"${delim}"*}"
+    printf '%s%s' "${current_part}" "${join_with}"
+    input_string="${input_string#*"${delim}"}"
   done
-  printf '%s' "$input_string"
+  printf '%s' "${input_string}"
 )
 
 # ==============================================================================
@@ -69,9 +89,9 @@ split_string() (
 # Description: Accepts comma-separated indices, converts negative indices to
 #            positive based on max value, and returns them joined by join_with.
 # Arguments:
-#   (-m=*|-max=*|--max=*)             : Maximum allowed index value.
-#   (-j=*|-join_with=*|--join_with=*) : Output join string (default: " ").
-#   Last argument                     : Comma-separated indices string.
+#   ( --max=*       | -max=*       | -m=* )  :  Maximum allowed index value.
+#   ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: " ").
+#   Last argument                            :  Comma-separated indices string.
 # ==============================================================================
 normalize_indexes() (
   max_val=""
@@ -81,13 +101,14 @@ normalize_indexes() (
   # Argument processing (with double parentheses for case patterns)
   while [ $# -gt 0 ]; do
     case "$1" in
-      (-m=*|-max=*|--max=*)             max_val="${1#*=}"; shift ;;
-      (-j=*|-join_with=*|--join_with=*) join_with="${1#*=}"; shift ;;
-      (*)                               input_string="$1"; shift ;;
+      ( --max=*       | -max=*       | -m=* ) max_val="${1#*=}" ;;
+      ( --join_with=* | -join_with=* | -j=* ) join_with="${1#*=}" ;;
+      ( * )                                   input_string="$1" ;;
     esac
+    shift
   done
 
-  if [ -z "$input_string" ] || [ -z "$max_val" ]; then
+  if [ -z "${input_string}" ] || [ -z "${max_val}" ]; then
     return
   fi
 
@@ -97,31 +118,31 @@ normalize_indexes() (
   IFS=","
   set -f
   # shellcheck disable=SC2046
-  set -- $(split_string -d="," -j="," "$input_string")
+  set -- $(split_string -d="," -j="," "${input_string}")
 
   for idx in "$@"; do
-    if [ -z "$idx" ]; then
+    if [ -z "${idx}" ]; then
       continue
     fi
 
     # Recalculate negative indices (with double parentheses for case patterns)
-    case "$idx" in
+    case "${idx}" in
       (-*)
         clean_neg="${idx#-}"
         real_idx=$((max_val - clean_neg + 1))
         ;;
       (*)
-        real_idx="$idx"
+        real_idx="${idx}"
         ;;
     esac
 
     # Select only valid indices falling into the [1; max_val] range
-    if [ "$real_idx" -gt 0 ] && [ "$real_idx" -le "$max_val" ]; then
+    if [ "${real_idx}" -gt 0 ] && [ "${real_idx}" -le "${max_val}" ]; then
       result="${result:+${result}${join_with}}${real_idx}"
     fi
   done
 
-  printf '%s' "$result"
+  printf '%s' "${result}"
 )
 
 # ==============================================================================
@@ -129,11 +150,12 @@ normalize_indexes() (
 # ==============================================================================
 # Description: Splits text, filters parts, and returns them joined by join_with.
 # Arguments:
-#  (-d=*|-delim=*|--delim=*)         : Input delimiter, if empty or omitted, splited by character.
-#  (-i=*|-incl=*|--incl=*)           : Comma-separated included indices.
-#  (-e=*|-excl=*|--excl=*)           : Comma-separated excluded indices.
-#  (-j=*|-join_with=*|--join_with=*) : Output join string (default: "").
-#  Last argument                     : Input text to be processed.
+#  ( --delim=*     | -delim=*     | -d=* )  :  Input delimiter, if empty or omitted, 
+#                                                splited by character.
+#  ( --incl=*      | -incl=*      | -i=* )  :  Comma-separated included indices.
+#  ( --excl=*      | -excl=*      | -e=* )  :  Comma-separated excluded indices.
+#  ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: "").
+#  Last argument                            :  Input text to be processed.
 # ==============================================================================
 filter_text() (
   delim=""
@@ -145,26 +167,26 @@ filter_text() (
   # Argument processing (fully parenthesized case patterns, including (*))
   while [ $# -gt 0 ]; do
     case "$1" in
-      (-d=*|-delim=*|--delim=*)         delim="${1#*=}"; shift ;;
-      (-i=*|-incl=*|--incl=*)           raw_incl="${1#*=}"; shift ;;
-      (-e=*|-excl=*|--excl=*)           raw_excl="${1#*=}"; shift ;;
-      (-j=*|-join_with=*|--join_with=*) join_with="${1#*=}"; shift ;;
-      (*)                               input_string="$1"; shift ;;
+      ( --delim=*     | -delim=*     | -d=* ) delim="${1#*=}"; shift ;;
+      ( --incl=*      | -incl=*      | -i=* ) raw_incl="${1#*=}"; shift ;;
+      ( --excl=*      | -excl=*      | -e=* ) raw_excl="${1#*=}"; shift ;;
+      ( --join_with=* | -join_with=* | -j=* ) join_with="${1#*=}"; shift ;;
+      (*)                                     input_string="$1"; shift ;;
     esac
   done
 
-  if [ -z "$input_string" ]; then
+  if [ -z "${input_string}" ]; then
     return
   fi
 
   # Create positional parameters from the split text parts using an internal RS separator
-  IFS="$RS"
+  IFS="${RS}"
   set -f
   # shellcheck disable=SC2046
-  set -- $(split_string ${delim:+-d="$delim"} -j="$RS" "$input_string")
+  set -- $(split_string ${delim:+-d="${delim}"} -j="${RS}" "${input_string}")
   total_parts=$#
 
-  if [ "$total_parts" -eq 0 ]; then
+  if [ "${total_parts}" -eq 0 ]; then
     return
   fi
 
@@ -172,11 +194,11 @@ filter_text() (
   incl_indices=""
   excl_indices=""
 
-  if [ -n "$raw_incl" ]; then
-    incl_indices=" $(normalize_indexes -max="$total_parts" -j=" " "$raw_incl") "
+  if [ -n "${raw_incl}" ]; then
+    incl_indices=" $(normalize_indexes -max="${total_parts}" -j=" " "${raw_incl}") "
   fi
-  if [ -n "$raw_excl" ]; then
-    excl_indices=" $(normalize_indexes -max="$total_parts" -j=" " "$raw_excl") "
+  if [ -n "${raw_excl}" ]; then
+    excl_indices=" $(normalize_indexes -max="${total_parts}" -j=" " "${raw_excl}") "
   fi
 
   current_idx=1
@@ -185,13 +207,13 @@ filter_text() (
   # Loop through all parts and verify filter conditions
   for part in "$@"; do
     # Filter matching logic (with double parentheses for case patterns, including (*))
-    case "$excl_indices" in
-      (*" $current_idx "*)
+    case "${excl_indices}" in
+      (*" ${current_idx} "*)
         ;;
       (*)
-        if [ -n "$incl_indices" ]; then
-          case "$incl_indices" in
-            (*" $current_idx "*) result="${result:+${result}${join_with}}${part}" ;;
+        if [ -n "${incl_indices}" ]; then
+          case "${incl_indices}" in
+            ( *" ${current_idx} "* ) result="${result:+${result}${join_with}}${part}" ;;
           esac
         else
           result="${result:+${result}${join_with}}${part}"
@@ -202,5 +224,5 @@ filter_text() (
   done
 
   # Output the custom joined data stream (no trailing newline)
-  printf '%s' "$result"
+  printf '%s' "${result}"
 )
