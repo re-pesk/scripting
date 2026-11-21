@@ -69,7 +69,7 @@ Jeigu `app-launcher` neįdiegtas, atlikite šiuos žingsnius:
 3. Sukurkite simbolinę nuorodą su santykiniu keliu:
 
     ```sh
-       ln -frs "(pwd -P)/lib/real-path.sh" "{APPS_LIB}/real-path.sh"
+       ln -frs "$(pwd -P)/lib/real-path.sh" "{APPS_LIB}/real-path.sh"
     ```
 
 ## Diegimo patikrinimas
