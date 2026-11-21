@@ -14,10 +14,11 @@ case "${script_name}" in
     exit 1
     ;;
 esac
+unset script_name
 
-# Jeigu REAL_PATH_LIB_DIR kintamasis sukurtas ir nėra tuščias, failo įterpimas nutraukiamas
-# If variable REAL_PATH_LIB_DIR exists ans is not empty, sourcing of file is terminated.
-if [ -n "${REAL_PATH_LIB_DIR}" ]; then
+# Jeigu REAL_PATH_LIB_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas
+# If variable REAL_PATH_LIB_LOADED exists and is equal to "true", sourcing of file is terminated.
+if [ -n "${REAL_PATH_LIB_LOADED}" ] && [ "${REAL_PATH_LIB_LOADED}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     # shellcheck disable=SC2016
     case "${LANG%".UTF-8"}" in
@@ -265,9 +266,9 @@ get_real_dir() (
 #  printf "%s\n" "${dir_name}"
 #}
 
-# Surandame tikrąjį fizinį šio bibliotekos failo katalogą
-# Resolve the true physical directory of this library file
-REAL_PATH_LIB_DIR="$(get_real_dir "${APPS_LIB}/real-path.sh")"
+# Jeigu REAL_PATH_LIB_DIR nesukurtas arba tuščias, jam priskiriamas tikrojo fizinio šio bibliotekos failo katalogos kelias
+# If REAL_PATH_LIB_DIR is unset or empty, set it to the actual physical directory path of this library file.
+: "${REAL_PATH_LIB_DIR:="$(get_real_dir "${APPS_LIB}/real-path.sh")"}"
 
 # Tikriname įkėlimo režimą per aplinkos kintamąjį
 # Check the loading mode via environment variable
@@ -286,4 +287,8 @@ esac
 
 # Būtinai išvalome kintamąjį, kad jis neliktų pagrindinio skripto aplinkoje
 # Always unset the variable so it does not persist in the main script's environment
-# unset REAL_PATH_MODE
+unset REAL_PATH_MODE
+
+# Patvirtinama, kad biblioteka įkelta
+# Confirm that the library is loaded
+REAL_PATH_LIB_LOADED="true"

@@ -1,4 +1,8 @@
 #!/usr/bin/env -S sh
+# shellcheck source=/dev/null
+# shellcheck disable=2034
+
+DEBUG=0
 
 # ==============================================================================
 # Failas: real-path-test.sh
@@ -12,8 +16,8 @@
 #              and RS (\036) delimiter formatting.
 # ==============================================================================
 
-# 0. Apsauginė APPS_LIB kintamojo ir bibliotekos egzistavimo patikra
-# Safeguard check for the APPS_LIB variable and library file existence
+# 1. Apsauginė APPS_LIB kintamojo egzistavimo patikra
+# 1. Safeguard check for the APPS_LIB variable
 if [ -z "${APPS_LIB}" ]; then
   case "${LANG%".UTF-8"}" in
     ( lt_LT ) printf '%s\n' 'Klaida: Aplinkos kintamasis APPS_LIB nėra nustatytas!' >&2 ;;
@@ -22,26 +26,30 @@ if [ -z "${APPS_LIB}" ]; then
   exit 1
 fi
 
-if [ ! -r "${APPS_LIB}/real-path.sh" ]; then
+# 2. Randamas vykdomo failo kelias ir aplankas su bibliotekos failais
+# 2. Find executable file path and the directory with libraty files.
+RUNNING_SCRIPT="$0"
+REAL_PATH_TEST_DIR="$(cd -P -- "${RUNNING_SCRIPT%/*}" && pwd -P)"
+REAL_PATH_LIB_DIR="$(cd -P -- "${REAL_PATH_TEST_DIR}/../lib" && pwd -P)"
+
+# 3. Apsauginė bibliotekos egzistavimo patikra
+# 3. Safeguard check for library file existence
+if [ ! -r "${REAL_PATH_LIB_DIR}/real-path.sh" ]; then
   case "${LANG%".UTF-8"}" in
-    ( lt_LT ) printf '%s\n' "Klaida: Biblioteka '${APPS_LIB}/real-path.sh' nerasta arba neperskaitoma!" >&2 ;;
-    ( * )     printf '%s\n' "Error: Library '${APPS_LIB}/real-path.sh' not found or not readable!" >&2 ;;
+    ( lt_LT ) printf "Klaida: Biblioteka '%s/%s' nerasta arba neperskaitoma!\n" "${REAL_PATH_LIB_DIR}" "real-path.sh" >&2 ;;
+    ( * )     printf "Error: Library '%s/%s' not found or not readable!\n" "${REAL_PATH_LIB_DIR}" "real-path.sh" >&2 ;;
   esac
   exit 1
 fi
 
-# 1. Įkeliame biblioteką pilnu režimu per APPS_LIB ir nustatome testų katalogą
-# Load the library in full mode via APPS_LIB and determine the test directory
-REAL_PATH_MODE="full" . "${APPS_LIB}/real-path.sh"
-unset REAL_PATH_MODE
+# 4. Įkeliama biblioteka pilnu režimu per REAL_PATH_LIB_DIR
+# 4. Load the library in full mode via REAL_PATH_LIB_DIR
+REAL_PATH_MODE="full" . "${REAL_PATH_LIB_DIR}/real-path.sh"
 
-REAL_PATH_TEST_DIR="$(cd -P -- "${REAL_PATH_LIB_DIR}/../test" && pwd -P)"
-export APPS_LIB="${REAL_PATH_LIB_DIR}"
-
-# 2. Sukuriame laikiną testavimo aplinką su failais ir simbolinėmis nuorodomis
-# Set up a temporary test environment with files and symbolic links
+# 5. Funkcija laikinai testavimo aplinkai su failais ir simbolinėmis nuorodomis kurti
+# 5. Function to set up a temporary test environment with files and symbolic links
 setup_test_env() {
-  TEST_TEMP_DIR="${REAL_PATH_TEST_DIR}/laikinas_test_dir"
+  TEST_TEMP_DIR="${REAL_PATH_TEST_DIR}/laikinas_test_dir_"
   mkdir -p "${TEST_TEMP_DIR}/katalogas"
   cd "${TEST_TEMP_DIR}" || exit 1
 
@@ -55,12 +63,16 @@ setup_test_env() {
   ln -s "neegzistuojantis_tikslas.txt" "sugadinta_nuoroda.txt"
 }
 
-# 3. Išvalome laikiną testavimo aplinką
-# Clean up the temporary test environment
+# 6. Funkcija laikinai testavimo aplinkai pašalinti
+# 6. Function to clean up the temporary test environment
 cleanup_test_env() {
   cd "${REAL_PATH_TEST_DIR}" || exit 1
   rm -rf "${TEST_TEMP_DIR}"
 }
+
+# 7. Bibliotekos, naudojamos testavimo scenarijuje
+# 7. Test dependencies
+. "${APPS_LIB}/test-helpers.sh"
 
 # ==============================================================================
 # Patikros variklis (Assertion engine)
@@ -70,12 +82,12 @@ TESTS_PASSED=0
 TESTS_FAILED=0
 
 # Funkcija: assert_test
-# Aprašymas: Palygina gautą reikšmę bei išeities kodą su tikėtinais.
+# Aprašymas: Palygina gautą ir lauktą reikšmes ir išėjimo kodus.
 # Argumentai: $1 - Testo pavadinimas
 #             $2 - Gauta reikšmė (actual_out)
-#             $3 - Tikėtina reikšmė (expected_out)
+#             $3 - Laukta reikšmė (expected_out)
 #             $4 - Gautas kodas (actual_code)
-#             $5 - Tikėtinas kodas (expected_code)
+#             $5 - Lauktas išėjimo kodas (expected_code)
 assert_test() {
   test_name="$1"
   actual_out="$2"
@@ -94,8 +106,8 @@ assert_test() {
     vis_actual="$(printf '%s' "${actual_out}" | tr '\036' '|')"
     vis_expected="$(printf '%s' "${expected_out}" | tr '\036' '|')"
     printf '[FAIL] %s\n' "${test_name}" >&2
-    printf '       Tikėtasi / Expected: out="%s", code=%s\n' "${vis_expected}" "${expected_code}" >&2
-    printf '       Gauta    / Actual:   out="%s", code=%s\n' "${vis_actual}" "${actual_code}" >&2
+    printf '       Laukta / Expected: out="%s", exit_code=%s\n' "${vis_expected}" "${expected_code}" >&2
+    printf '       Gauta  / Actual:   out="%s", exit_code=%s\n' "${vis_actual}" "${actual_code}" >&2
   fi
 }
 
@@ -117,12 +129,12 @@ print_summary() {
 
 test_safeguards() {
   # 1. Tiesioginio paleidimo blokavimas (tikimasi kodo 1)
-  sh "${APPS_LIB}/real-path.sh" >/dev/null 2>&1
+  sh "${REAL_PATH_LIB_DIR}/real-path.sh" >/dev/null 2>&1
   code=$?
   assert_test "Saugiklis: tiesioginis paleidimas" "" "" "${code}" 1
 
   # 2. Pakartotinio įkėlimo sustabdymas su DEBUG=1 (tikimasi kodo 0 ir pranešimo į stderr)
-  err_out="$(DEBUG=1 . "${APPS_LIB}/real-path.sh" 2>&1)"
+  err_out="$(DEBUG=1 . "${REAL_PATH_LIB_DIR}/real-path.sh" 2>&1)"
   code=$?
   # Tikriname tik ar pranešimas nėra tuščias (pritaikyta lt_LT ir en_US)
   [ -n "${err_out}" ] && has_msg="yes" || has_msg="no"
