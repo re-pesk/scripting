@@ -1,0 +1,116 @@
+[\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
+
+*[Lithuanian](readme.lt.md).*
+
+*Installation guide: [English](install.en.md), [Lithuanian](install.lt.md).*
+
+# sh-init.sh
+
+A POSIX `sh`-compatible helper library for localized message formatting and
+function namespace collision prevention.
+
+## Project Structure
+
+```text
+.
+├── lib/
+│   └── sh-init.sh         # Main library file
+├── tests/
+│   └── sh-init-test.sh    # Automated test suite
+├── install.en.md          # Installation description in English
+├── install.lt.md          # Installation description in Lithuanian
+├── readme.en.md           # Documentation in English
+└── readme.lt.md           # Documentation in Lithuanian
+```
+
+## Features
+
+* **Include & Direct Execution Guards:** Uses the `SH_INIT_LOADED` environment
+variable to prevent duplicate sourcing and blocks direct execution of the
+library file.
+* **Localized Messages (`lang_msg`):** Automatically selects strings matching
+`--lang=`, `-lang=`, `-l=`, or the system `$LANG` variable with a fallback chain
+(`<locale>=` -> `en_US=` -> `*=`) and `printf` template support.
+* **Function Overwrite Control (`function_exists`):** Checks whether a function
+is already defined in the current environment and warns about potential conflicts.
+
+## Installation & Sourcing
+
+This file is a **library** and must not be executed directly. Source it into
+your script using the `.` (dot) command:
+
+```sh
+#!/bin/sh
+
+. ./lib/sh-init.sh
+```
+
+To see debug messages when duplicate sourcing is prevented, set `DEBUG=1` before
+sourcing:
+
+```sh
+DEBUG=1 . ./lib/sh-init.sh
+```
+
+## API Reference
+
+### `lang_msg [--lang=<locale>|-lang=<locale>|-l=<locale>] <messages...> [-- <printf_values...>]`
+
+Selects a message string or `printf` template matching the specified locale
+option or the `$LANG` environment variable.
+
+* **Locale Resolution:** If the first argument matches `--lang=*`, `-lang=*`,
+or `-l=*`, the specified locale is used. Otherwise, `$LANG` is used (defaulting
+to `en_US` if unset).
+* **Fallback Order:** If the target locale is not found, `lang_msg` looks for
+`en_US=` first, and if that is absent, falls back to the wildcard template `*=`.
+Returns exit code `1` if no match is found.
+* **Template Formatting:** All arguments after the `--` delimiter are passed
+to `printf` to populate the template. Only the first formatted line is output,
+preventing excess arguments from producing duplicate template lines.
+
+**Examples:**
+
+```sh
+# 1. Using the \$LANG environment variable
+LANG="en_US.UTF-8" lang_msg "lt_LT=Operacija sėkminga" "en_US=Operation successful"
+
+# 2. Explicitly specifying locale and a wildcard fallback (*=)
+lang_msg -l=fr_FR "lt_LT=Klaida" "*=Default error"
+
+# 3. Using a printf template with arguments after '--'
+lang_msg --lang=en_US.UTF-8 \
+  "lt_LT=Failas '%s' turi %d eilučių" \
+  "en_US=File '%s' has %d lines" \
+  -- "report.txt" 42
+```
+
+### `function_exists <library_name> <function_name>`
+
+Checks whether the specified shell function is already defined in the current session.
+
+* **Returns `0`:** Function does not exist (safe to declare).
+* **Returns `1`:** Function already exists; prints a localized warning to `stderr`.
+
+**Example:**
+
+```sh
+if function_exists "my-library.sh" "my_function"; then
+  my_function() {
+    echo "Function successfully defined"
+  }
+fi
+```
+
+## Testing
+
+The test suite automatically adapts to the active `$LANG` locale (`lt_LT` or
+`en_US`). To run the tests:
+
+```sh
+chmod +x ./tests/sh-init-test.sh
+./tests/sh-init-test.sh
+
+# Or specify a particular language:
+LANG="lt_LT.UTF-8" ./tests/sh-init-test.sh
+```
