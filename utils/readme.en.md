@@ -15,4 +15,6 @@
 * [pandoc](./pandoc/readme.en.md) - helper script for the pandoc converter
 * [real-path](./real-path/readme.en.md) - helper functions for resolving file paths
 * [script-loaders](./script-loaders/readme.en.md) - script loaders / runners
+* [sh-init](./sh-init/readme.lt.md) - some helper functions
 * [split-string](./split-string/readme.en.md) - string splitting functions
+* [strict-mode](./strict-mode/readme.lt.md) - Bash Strict Mode settings

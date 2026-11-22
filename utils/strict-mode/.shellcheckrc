@@ -1,0 +1,4 @@
+shell=bash
+disable=SC1091,SC2016,SC2154
+enable=quote-safe-variables
+enable=require-variable-braces

@@ -15,4 +15,6 @@
 * [pandoc](./pandoc/readme.lt.md) - pandoc konverterio pagalbinis scenarijus
 * [real-path](./real-path/readme.lt.md) - pagalbinės failų kelių paieškos funkcijos
 * [script-loaders](./script-loaders/readme.lt.md) - scenarijų leidyklės
+* [sh-init](./sh-init/readme.lt.md) - keletas pagalbinių funkcijų
 * [split-string](./split-string/readme.lt.md) - tekstų skaidymo funkcijos
+* [strict-mode](./strict-mode/readme.lt.md) - Bash'o griežtojo režimo (Bash Strict Mode) nustatymai
