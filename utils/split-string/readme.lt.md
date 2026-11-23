@@ -2,6 +2,8 @@
 
 *[Angliškai](readme.en.md)*
 
+*Diegimo vadovas: [lietuviškas](install.lt.md), [angliškas](install.en.md).*
+
 # Pagalbinės funkcijos `split-string.sh`
 
 ## split_string

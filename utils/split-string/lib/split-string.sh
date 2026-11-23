@@ -12,6 +12,7 @@ case "${script_name}" in
     exit 1
     ;;
 esac
+unset script_name
 
 # Jeigu SPLIT_STRING_LIB_LOADED kintamasis sukurtas ir turi reikšmę "true", failo įterpimas nutraukiamas
 # If variable SPLIT_STRING_LIB_LOADED exists and has value "true", sourcing of file is terminated.
@@ -33,7 +34,7 @@ SPLIT_STRING_LIB_LOADED="true"
 RS=$(printf '\036')
 
 # ==============================================================================
-# 1. FUNCTION: split_string
+# 1. FUNCTION: ss_split_string
 # ==============================================================================
 # Description: Splits text by a given delimiter and returns parts joined by join_with.
 # Arguments:
@@ -41,7 +42,7 @@ RS=$(printf '\036')
 #   ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: "").
 #   Last argument                            :  Input text to be processed.
 # ==============================================================================
-split_string() (
+ss_split_string() (
   delim=""
   join_with=""
   input_string=""
@@ -84,7 +85,7 @@ split_string() (
 )
 
 # ==============================================================================
-# 2. FUNCTION: normalize_indexes
+# 2. FUNCTION: ss_normalize_indexes
 # ==============================================================================
 # Description: Accepts comma-separated indices, converts negative indices to
 #            positive based on max value, and returns them joined by join_with.
@@ -93,7 +94,7 @@ split_string() (
 #   ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: " ").
 #   Last argument                            :  Comma-separated indices string.
 # ==============================================================================
-normalize_indexes() (
+ss_normalize_indexes() (
   max_val=""
   join_with=" "
   input_string=""
@@ -118,7 +119,7 @@ normalize_indexes() (
   IFS=","
   set -f
   # shellcheck disable=SC2046
-  set -- $(split_string -d="," -j="," "${input_string}")
+  set -- $(ss_split_string -d="," -j="," "${input_string}")
 
   for idx in "$@"; do
     if [ -z "${idx}" ]; then
@@ -146,7 +147,7 @@ normalize_indexes() (
 )
 
 # ==============================================================================
-# 3. MAIN FUNCTION: filter_text
+# 3. MAIN FUNCTION: ss_filter_text
 # ==============================================================================
 # Description: Splits text, filters parts, and returns them joined by join_with.
 # Arguments:
@@ -157,7 +158,7 @@ normalize_indexes() (
 #  ( --join_with=* | -join_with=* | -j=* )  :  Output join string (default: "").
 #  Last argument                            :  Input text to be processed.
 # ==============================================================================
-filter_text() (
+ss_filter_text() (
   delim=""
   raw_incl=""
   raw_excl=""
@@ -183,7 +184,7 @@ filter_text() (
   IFS="${RS}"
   set -f
   # shellcheck disable=SC2046
-  set -- $(split_string ${delim:+-d="${delim}"} -j="${RS}" "${input_string}")
+  set -- $(ss_split_string ${delim:+-d="${delim}"} -j="${RS}" "${input_string}")
   total_parts=$#
 
   if [ "${total_parts}" -eq 0 ]; then
@@ -195,10 +196,10 @@ filter_text() (
   excl_indices=""
 
   if [ -n "${raw_incl}" ]; then
-    incl_indices=" $(normalize_indexes -max="${total_parts}" -j=" " "${raw_incl}") "
+    incl_indices=" $(ss_normalize_indexes -max="${total_parts}" -j=" " "${raw_incl}") "
   fi
   if [ -n "${raw_excl}" ]; then
-    excl_indices=" $(normalize_indexes -max="${total_parts}" -j=" " "${raw_excl}") "
+    excl_indices=" $(ss_normalize_indexes -max="${total_parts}" -j=" " "${raw_excl}") "
   fi
 
   current_idx=1

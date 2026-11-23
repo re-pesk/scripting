@@ -2,6 +2,8 @@
 
 *[Lithuanian](readme.lt.md)*
 
+*Installation guide: [English](install.en.md), [Lithuanian](install.lt.md).*
+
 # Helper Functions `split-string.sh`
 
 ## split_string
