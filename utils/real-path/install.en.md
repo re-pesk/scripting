@@ -69,7 +69,7 @@ When sourced, the main entry file `lib/real-path.sh` automatically resolves its 
 3. Create the symbolic link using the relative path:
 
     ```sh
-      ln -frs "$(pwd -P)/lib/real-path.sh" "{APPS_LIB}/real-path.sh"
+      ln -frs "$(pwd -P)/lib/real-path.sh" "${APPS_LIB}/"
     ```
 
 ## Verifying the Installation
