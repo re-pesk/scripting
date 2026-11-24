@@ -68,6 +68,7 @@ fi
 config-link "${APPS_STORE}/app-launcher/bin/config-manager.sh" "${APPS_BIN}" config-app-links config-insert config-remove config-sort
 config-link "${APPS_STORE}/app-launcher/bin/app-launcher.sh" "${APPS_BIN}" app-launcher
 config-link "${APPS_STORE}/app-launcher/bin/app-docs.sh" "${APPS_BIN}" app-docs app-man app-md
+config-link "${APPS_STORE}/app-launcher/lib/app-lib.sh" "${APPS_LIB}" app-lib.sh
 ```
 
 Prieš naudodami įdiekite [glow](../../install/misc/glow/glow_install.md).

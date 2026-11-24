@@ -1,0 +1,39 @@
+# shellcheck shell=sh
+
+# ==============================================================================
+# Funkcija:    check_apps_lib
+# Aprašymas:   Patikrina, ar nustatytas aplinkos kintamasis APPS_LIB ir ar 
+#                 jame nurodytas katalogas egzistuoja sistemoje.
+# Function:    check_apps_lib
+# Description: Checks if the APPS_LIB environment variable is set and 
+#                 verifies that the specified directory exists on the system.
+# ==============================================================================
+check_apps_lib(){
+  # Tikrinama, ar aplinkos kintamasis APPS_LIB yra tuščias arba nenustatytas.
+  # Check if the APPS_LIB environment variable is empty or unset.
+  if [ -z "${APPS_LIB}" ]; then
+    # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
+    # Output error message to stderr (in Lithuanian or English based on LANG).
+    case "${LANG%.*}" in
+      ( lt_LT ) echo "Klaida: Aplinkos kintamasis APPS_LIB nėra nustatytas!" >&2;;
+      ( * )     echo "Error: Environment variable APPS_LIB is not set!" >&2;;
+    esac
+    # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
+    # Exit the script with error code 1.
+    exit 1
+  fi
+
+  # Tikrinama, ar kintamajame APPS_LIB nurodytas kelias nėra neegzistuojantis katalogas.
+  # Check if the path specified in APPS_LIB is an existing directory.
+  if [ ! -d "${APPS_LIB}" ]; then
+    # Išvedamas klaidos pranešimas su neegzistuojančio katalogo keliu.
+    # Output error message with the missing directory path.
+    case "${LANG%.*}" in
+      ( lt_LT ) printf "Klaida: Aplinkos kintamajame APPS_LIB įrašytas katalogas '%s' neegzistuoja!\n" "${APPS_LIB}" >&2;;
+      ( * )     printf "Error: The directory '%s' specified in the environment variable APPS_LIB does not exist!\n" "${APPS_LIB}" >&2;;
+    esac
+    # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
+    # Exit the script with error code 1.
+    exit 1
+  fi
+}
