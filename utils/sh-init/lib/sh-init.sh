@@ -1,5 +1,5 @@
 # shellcheck shell=sh
-# shellcheck disable=2016
+# shellcheck disable=2016,2028,2059
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
@@ -36,12 +36,11 @@ NL="
 "
 
 # ==========================================================================================
-# Funkcija: lang_msg
-# Aprašymas: Išrenka pranešimą pagal --lang=*, -lang=*, -l=* arba $LANG reikšmę.
-#            Atsarginiai variantai (jei kalba nerasta): 'en_US=' arba '*='.
-#            Argumentai po skirtuko '--' naudojami printf šablonui užpildyti.
+# Funkcija / Function: lang_msg
+# Aprašymas:   Išrenka pranešimą pagal --lang=*, -lang=*, -l=* arba $LANG reikšmę.
+#              Atsarginiai variantai (jei kalba nerasta): 'en_US=' arba '*='.
+#              Argumentai po skirtuko '--' naudojami printf šablonui užpildyti.
 #
-# Function: lang_msg
 # Description: Selects a message matching --lang=*, -lang=*, -l=*, or $LANG.
 #              Fallback order if locale is not found: 'en_US=' then '*='.
 #              Arguments after the '--' delimiter populate the printf template.
@@ -134,41 +133,114 @@ lang_msg() (
 )
 
 # ===============================================================================
-# Patikrina, ar nurodyta apvalkalo (shell) funkcija jau yra deklaruota.
-# Jei funkcija egzistuoja, į standartinį klaidų srautą (stderr) išvedamas
-# įspėjimas ir grąžinamas klaidos kodas 1.
+# Funkcija / Function: function_exist
+# Aprašymas:   Patikrina, ar nurodyta apvalkalo (shell) funkcija jau yra deklaruota.
+#              Jei funkcija egzistuoja, į standartinį klaidų srautą (stderr) išvedamas
+#              įspėjimas ir grąžinamas klaidos kodas 1.
 #
 # Parametrai:
-#   $1 - Bibliotekos ar failo, kuris mėgina perrašyti funkciją, pavadinimas
-#   $2 - Tikrinamos funkcijos pavadinimas
+#              $1 - Bibliotekos ar failo, kuris mėgina perrašyti funkciją, pavadinimas
+#              $2 - Tikrinamos funkcijos pavadinimas
 #
 # Grąžinamos reikšmės:
-#   0 - Funkcija neegzistuoja (saugu deklaruoti)
-#   1 - Funkcija jau egzistuoja (įvyks perrašymas)
+#              0 - Funkcija neegzistuoja (saugu deklaruoti)
+#              1 - Funkcija jau egzistuoja (įvyks perrašymas)
 #
-# ===============================================================================
-#
-# Checks if a given shell function is already defined in the current environment.
-# If the function exists, prints a warning to standard error (stderr) and
-# returns an exit status of 1.
+# Description: Checks if a given shell function is already defined in the current environment.
+#              If the function exists, prints a warning to standard error (stderr) and
+#              returns an exit status of 1.
 #
 # Arguments:
-#   $1 - Name of the library or source file attempting to define the function
-#   $2 - Name of the function to check
+#              $1 - Name of the library or source file attempting to define the function
+#              $2 - Name of the function to check
 #
 # Returns:
-#   0 - Function does not exist (safe to define)
-#   1 - Function already exists (will be overwritten)
+#              0 - Function does not exist (safe to define)
+#              1 - Function already exists (will be overwritten)
 # ===============================================================================
-
-function_exists() {
-  case "$(LC_ALL=C type "$2" 2>/dev/null)" in
-    ( *"shell function"* )
-      lang_msg \
-        "lt_LT=ĮSPĖJIMAS: biblioteka '%s' mėgina perrašyti funkciją '%s'" \
-        "en_US=WARNING: library '%s' attempts to overwrite function '%s'" \
-        -- "$1" "$2" >&2
-      return 1
+function_exist() {
+  lib_file_path=""
+  # Tikrinama, ar pirmasis argumentas nurodo biblioteką.
+  # Check if the first argument specifies a library.
+  case "$1" in
+    ( "--lib="* | "-lib="* | "-l="* )
+      # Išskiriamas kelias po '=' ženklo.
+      # Extract the path after the '=' character.
+      lib_file_path="${1#*=}"
+      pattern="$(lang_msg \
+        "lt_LT=ĮSPĖJIMAS: biblioteka '%s' mėgina perrašyti funkcijas %s" \
+        "en_US=WARNING: library '%s' attempts to overwrite functions %s" \
+        -- "${lib_file_path}" "%s")"
+      # Pirmasis argumentas pašalinamas iš parametrų sąrašo.
+      # Remove the first argument from the positional parameters list.
+      shift
+      ;;
+    ( * )
+      pattern="$(lang_msg \
+        "lt_LT=ĮSPĖJIMAS: funkcijos %s jau egistuoja!" \
+        "en_US=WARNING: functions %s already exists!" )"
       ;;
   esac
+
+  failed=0
+  func_list=""
+  
+  for func_name in "$@"; do
+    case "$(LC_ALL=C type "${func_name}" 2>/dev/null)" in
+      ( *"shell function"* )
+        func_list="${func_list}${func_list:+", "}'${func_name}'"
+        failed=$((failed + 1))
+        ;;
+    esac
+  done
+  if [ "${failed}" -gt 0 ] && [ -n "${func_list}" ]; then
+    printf "${pattern}\n" "${func_list}" >&2
+    return 1
+  fi
+}
+
+# ==============================================================================
+# Funkcija/Function: file_exist
+# Aprašymas:         Tikrina, ar nurodyti failai egzistuoja ir yra 
+#                    nuskaitomi. Palaiko neprivalomą bazinio katalogo parametrą 
+#                    (--dir=, -dir=, -d=).
+# Description:       Checks if the specified files exist and are 
+#                    readable. Supports an optional base directory flag 
+#                    (--dir=, -dir=, -d=).
+# ==============================================================================
+file_exist() {
+  # Inicijuojamas tuščias bazinio katalogo kintamasis.
+  # Initialize an empty base directory variable.
+  base_dir=""
+
+  # Tikrinama, ar pirmasis argumentas nurodo bazinį katalogą.
+  # Check if the first argument specifies a base directory.
+  case "$1" in
+    ( "--dir="* | "-dir="* | "-d="* )
+      # Išskiriamas kelias po '=' ženklo ir pridedamas pasvirasis brūkšnys.
+      # Extract the path after the '=' sign and append a trailing slash.
+      base_dir="${1#*=}/"
+      # Pašalinamas pirmasis argumentas iš parametrų sąrašo.
+      # Remove the first argument from the positional parameters list.
+      shift
+      ;;
+    ( * ) ;;
+  esac
+
+  # Ciklas per visus likusius argumentus (failų pavadinimus).
+  # Loop through all remaining arguments (filenames).
+  for file in "$@"; do
+    # Tikrinama, ar failas neegzistuoja arba nėra nuskaitomas (-r).
+    # Check if the file does not exist or is not readable (-r).
+    if [ ! -r "${base_dir}${file}" ]; then
+      # Išvedamas lokalizuotas klaidos pranešimas į stderr.
+      # Output a localized error message to stderr.
+      lang_msg "lt_LT=Klaida: Failas '%s' nerastas arba neperskaitomas!" \
+        "*=Error: File '%s' not found or not readable!" \
+        -- "${base_dir}${file}" >&2
+      # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
+      # Exit the script with error code 1.
+      exit 1
+    fi
+  done
 }
