@@ -2,7 +2,7 @@
 
 # Get the symlink name used to invoke this script (removes path, leaves only filename)
 CALLED_AS=$(basename "$0")
-CONFIG_FILE="${HOME}/.app_paths.conf"
+CONFIG_FILE="${APPS_HOME}/.app_paths.conf"
 
 # Check if the configuration file exists
 if [ ! -f "${CONFIG_FILE}" ]; then

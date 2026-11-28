@@ -2,11 +2,11 @@
 
 # ==============================================================================
 # Funkcija:    check_apps_lib
-# Aprašymas:   Patikrina, ar nustatytas aplinkos kintamasis APPS_LIB ir ar 
-#                 jame nurodytas katalogas egzistuoja sistemoje.
+# Aprašymas:   Patikrina, ar nustatytas aplinkos kintamasis APPS_LIB ir ar
+#              jame nurodytas katalogas egzistuoja sistemoje.
 # Function:    check_apps_lib
-# Description: Checks if the APPS_LIB environment variable is set and 
-#                 verifies that the specified directory exists on the system.
+# Description: Checks if the APPS_LIB environment variable is set and
+#              verifies that the specified directory exists on the system.
 # ==============================================================================
 check_apps_lib(){
   # Tikrinama, ar aplinkos kintamasis APPS_LIB yra tuščias arba nenustatytas.
@@ -24,7 +24,7 @@ check_apps_lib(){
   fi
 
   # Tikrinama, ar kintamajame APPS_LIB nurodytas kelias nėra neegzistuojantis katalogas.
-  # Check if the path specified in APPS_LIB is an existing directory.
+  # Check if the path specified in APPS_LIB is not an existing directory.
   if [ ! -d "${APPS_LIB}" ]; then
     # Išvedamas klaidos pranešimas su neegzistuojančio katalogo keliu.
     # Output error message with the missing directory path.
@@ -34,6 +34,51 @@ check_apps_lib(){
     esac
     # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
     # Exit the script with error code 1.
+    exit 1
+  fi
+}
+
+# ==============================================================================
+# Funkcija:    check_lib
+# Aprašymas:   Patikrina, ar nurodyti failai yra APPS_LIB kataloge.
+# Function:    check_lib
+# Description: Checks if the provided files exist in the APPS_LIB directory.
+# ==============================================================================
+check_lib() {
+  # Tikrinama, ar pateiktas bent vienas bibliotekos pavadinimas.
+  # Check if at least one library name is provided.
+  if [ "$#" -lt 1 ]; then
+    # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
+    # Output error message to stderr (in Lithuanian or English based on LANG).
+    case "${LANG%.*}" in
+      ( lt_LT ) echo "Klaida: Nepateiktas nė vienas bibliotekos pavadinimas!" >&2;;
+      ( * )     echo "Error: No library name was provided!" >&2;;
+    esac
+    # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
+    # Exit the script with error code 1.
+    exit 1
+  fi
+
+  # Tikrinama, ar failai, kurių pavadinimai pateikti, yra kataloge ${APPS_LIB}.
+  # Check if files with the provided names exist in the directory ${APPS_LIB}.
+  errors=0
+  for file_name in "$@"; do
+    if [ ! -f "${APPS_LIB}/$file_name" ]; then
+      # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
+      # Output error message to stderr (in Lithuanian or English based on LANG).
+      case "${LANG%.*}" in
+        ( lt_LT ) echo "Klaida: Kataloge '${APPS_LIB}' failo '${file_name}' nėra!" >&2;;
+        ( * )     echo "Error: File '${file_name}' was not found in directory '${APPS_LIB}'!" >&2;;
+      esac
+      # Padidinamas nerastų failų skaitiklis.
+      # Increment the missing files counter.
+      errors="$((errors + 1))"
+    fi
+  done
+
+  # Jeigu buvo nerastų failų, išeinama su klaidos kodu 1.
+  # If any files were not found, the program exits with error code 1.
+  if [ "${errors}" -gt 0 ]; then
     exit 1
   fi
 }

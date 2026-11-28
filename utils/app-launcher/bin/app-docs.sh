@@ -17,7 +17,7 @@ Usage:
 EOF
 )"
 
-CONFIG_FILE="${HOME}/.app_paths.conf"
+CONFIG_FILE="${APPS_HOME}/.app_paths.conf"
 CALLED_AS=$(basename "$0")
 MODE=""
 TARGET=""
@@ -66,7 +66,7 @@ fi
 # Konfigūracinio failo patikra (.app_paths)
 TARGET_DIRS=()
 if [ -f "$CONFIG_FILE" ]; then
-  APP_DIR=$(grep "^${TARGET}=" "${HOME}/.app_paths.conf" | cut -d'=' -f2 | cut -d':' -f1)
+  APP_DIR=$(grep "^${TARGET}=" "${APPS_HOME}/.app_paths.conf" | cut -d'=' -f2 | cut -d':' -f1)
   if [ -n "${APP_DIR}" ]; then
     TARGET_DIRS=("${APP_DIR}")
     [[ "${APP_DIR}" == *"/bin" ]] && TARGET_DIRS+=("$(dirname "${APP_DIR}")")

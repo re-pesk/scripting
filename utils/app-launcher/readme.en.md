@@ -13,23 +13,76 @@ If the `${HOME}/.apps/bin` directory does not exist, create it and add the instr
 ## Installation
 
 ```bash
-mkdir -p "${HOME}/.apps/store/app_launcher/bin"
-mkdir -p "${HOME}/.apps/store/app_launcher/share/doc"
-cp -t "${HOME}/.apps/store/app_launcher" _install.sh
-cp -t "${HOME}/.apps/store/app_launcher/bin" bin/*
-cp -t "${HOME}/.apps/store/app_launcher/share/doc" readme.md
+NL='
+'
 
+# ==============
+# Installation
+# ==============
+
+# Create directory tree
+: "${APPS_HOME:="${HOME}/.apps"}"
+: "${APPS_STORE:="${APPS_HOME}/store"}"
+: "${APPS_BIN:="${APPS_HOME}/bin"}"
+: "${APPS_LIB:="${APPS_HOME}/lib"}"
+[ -d "${APPS_HOME}" ] || mkdir -p "${APPS_HOME}"
+[ -d "${APPS_STORE}" ] || mkdir -p "${APPS_STORE}"
+[ -d "${APPS_BIN}" ] || mkdir -p "${APPS_BIN}"
+[ -d "${APPS_LIB}" ] || mkdir -p "${APPS_LIB}"
+
+# Add the ${APPS_BIN} directory to PATH
+case ":${PATH}:" in
+  ( *":${HOME}/.apps/bin:"* );;
+  ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}";;
+esac
+
+# Download project files from repository, extract them to ${APPS_STORE} directory and
+# create symlink to readme files
+if [ ! -d "${APPS_STORE}/app-launcher" ]; then
+  curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/app-launcher
+
+  mkdir -p "${APPS_STORE}/app-launcher/share/doc" && \
+    ln -frs "${APPS_STORE}/app-launcher/"readme*.md "${APPS_STORE}/app-launcher/share/doc/"
+fi
+
+# Give execution rights to executables
 chmod +x ~/.apps/store/app_launcher/bin/*
 
-[ -f "${HOME}/.app_paths.conf" ] || printf '%s\n' "# Configuration template for app-launcher
+# Create symlinks to executables
+"${APPS_STORE}/app-launcher/bin/config-manager.sh" --mode=config-link "${APPS_STORE}/app-launcher/bin/config-manager.sh" "${APPS_BIN}" config-link
+config-link "${APPS_STORE}/app-launcher/bin/config-manager.sh" "${APPS_BIN}" config-app-links config-insert config-remove config-sort
+config-link "${APPS_STORE}/app-launcher/bin/app-launcher.sh" "${APPS_BIN}" app-launcher
+config-link "${APPS_STORE}/app-launcher/bin/app-docs.sh" "${APPS_BIN}" app-docs app-man app-md
+config-link "${APPS_STORE}/app-launcher/lib/app-lib.sh" "${APPS_LIB}" app-lib.sh
+
+# Create configuration file
+[ -f "${HOME}/.apps/.app_paths.conf" ] || printf '%s\n' "# Configuration template for app-launcher
 # Format: command=directory_path:actual_executable (colon and executable are optional)
-# ----" > "${HOME}/.app_paths.conf"
+# ----" > "${HOME}/.apps/.app_paths.conf"
 
-# Create a multi-line string using a Heredoc
-read -r -d '' NEW_PATH << 'STR'
-# begin init of custom ecosystem
+# Check if the configuration is already in the file `.profile` to avoid duplicates
+file_content="$(cat "${HOME}/.profile")"
+case "${file_content}" in
+  ( *'PATH="${APPS_BIN}${PATH:+:${PATH}}"'* )
+    echo "Configuration already exists in ${HOME}/.profile"
+    exit 1
+    ;;
+esac
 
-# Define the root of custom ecosystem
+# Check, if file `.profile` ends with newlines (\n)
+insert=""
+case "${file_content}" in
+  ( *"$'\n\n'" ) ;;
+  ( *"$'\n'" ) insert="${NL}" ;;
+  ( * ) insert="${NL}${NL}" ;;
+esac
+
+# Create a multi-line string to insert into ${HOME}/.profile
+TO_PROFILE="$(cat << 'STR'
+# begin init app-launcher
+
+# Define the root app-launcher
 export APPS_HOME="${HOME}/.apps"
 
 # Define the paths for internal structure
@@ -39,36 +92,63 @@ export APPS_STORE="${APPS_HOME}/store"
 
 # Safely add the custom bin directory to PATH
 case ":$PATH:" in
-  ( *":$APPS_BIN:"* ) ;;
-  ( * ) export PATH="${APPS_BIN}PATH:+:{PATH}}" ;;
+  ( *":${APPS_BIN}:"* ) ;;
+  ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}" ;;
 esac
 
-# end init of custom ecosystem
+# end init app-launcher
 STR
+)"
+    
+# Create a timestamped backup
+cp -T "${HOME}/.profile" "${HOME}/.profile.$(date "+%Y%m%d-%H%M%S-%3N").app-launcher"
 
-# Check if the configuration is already there to avoid duplicates
-# shellcheck disable=SC2016
-if grep -q 'PATH="${APPS_BIN}${PATH:+:PATH"' "{HOME}/.profile"; then
-  echo "Configuration already exists in ${HOME}/.profile"
-else
-  eval "${NEW_PATH}"
-  [ -d "${APPS_BIN}" ] \vert{}\vert{} mkdir -p "${APPS_BIN}"
-  # Create a timestamped backup
-  cp -T "${HOME}/.profile" "HOME/.profile.(date "+%Y%m%d-%H%M%S-%3N")"
-  # Append a blank line ($'\n') followed by the multi-line text
-  # shellcheck disable=SC1003,SC2016
-  awk -v new_code="${NEW_PATH}" '{ print }
-  /PATH="$HOME\/\.local\/bin:$PATH"/ { found=1; next }
-  found && /fi/ { print ""; print new_code; found=0 }' \
-  "HOME/.profile" > "{HOME}/.profile.tmp" && mv "HOME/.profile.tmp" "{HOME}/.profile"
-  echo "Multi-line text with a leading blank line added to ${HOME}/.profile"
+# Append blank lines followed by the multi-line text
+printf "${insert}${TO_PROFILE}" >> "${HOME}/.profile"
+echo "Multi-line text with a leading blank line added to ${HOME}/.profile"
+
+# ========================
+# Including of library
+# ========================
+
+# Check if the configuration is already in the file `.bashrc` to avoid duplicates
+file_content="$(cat "${HOME}/.bashrc")"
+case "${file_content}" in
+  ( *'. "${APPS_LIB}/app-lib.sh"'* )
+    echo "Configuration already exists in ${HOME}/.bashrc"
+    exit 1
+    ;;
+esac
+
+# Check, if file .bashrc ends with newlines (\n)
+insert=""
+case "${file_content}" in
+  ( *"$'\n\n'" ) ;;
+  ( *"$'\n'" ) insert="${NL}" ;;
+  ( * ) insert="${NL}${NL}" ;;
+esac
+
+# Create a multi-line string to insert into ${HOME}/.bashrc
+TO_BASHRC="$(cat << 'STR'
+# begin include app-lib.sh
+
+if [ -r "${APPS_LIB}/app-lib.sh" ] ; then
+  . "${APPS_LIB}/app-lib.sh"
 fi
 
-"${APPS_STORE}/app-launcher/bin/config-manager.sh" --mode=config-link "${APPS_STORE}/app-launcher/bin/config-manager.sh" "${APPS_BIN}" config-link
-config-link "${APPS_STORE}/app-launcher/bin/config-manager.sh" "${APPS_BIN}" config-app-links config-insert config-remove config-sort
-config-link "${APPS_STORE}/app-launcher/bin/app-launcher.sh" "${APPS_BIN}" app-launcher
-config-link "${APPS_STORE}/app-launcher/bin/app-docs.sh" "${APPS_BIN}" app-docs app-man app-md
-config-link "${APPS_STORE}/app-launcher/lib/app-lib.sh" "${APPS_LIB}" app-lib.sh
+# end include app-lib.sh
+STR
+)"
+
+# Create a timestamped backup
+cp -T "${HOME}/.bashrc" "${HOME}/.bashrc.$(date "+%Y%m%d-%H%M%S-%3N").app-launcher"
+
+# Append blank lines followed by the multi-line text
+printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
+echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
+
+# Source ${APPS_LIB}/app-lib.sh library
+. "${APPS_LIB}/app-lib.sh"
 ```
 
 Before using, install [glow](../../install/misc/glow/glow_install.md).
@@ -89,4 +169,55 @@ hyperfine --version
 app-docs hyperfine
 app-man hyperfine
 app-md hyperfine
+```
+
+## Library `lib/app-lib.sh`
+
+* **Library directory check (`check_apps_lib_dir`):** Checks whether the `APPS_LIB` environment variable is set and verifies that the specified directory exists on the system. If the variable is unset or the directory is missing, it outputs an error message to `stderr` (in Lithuanian or English based on `LANG`) and terminates the script execution with exit code `1`.
+* **Library file check (`check_lib`):** Checks whether one or more library files provided as arguments exist in the `APPS_LIB` directory. If no filename is provided or at least one of the specified files is missing, it outputs an error message to `stderr` and terminates the script execution with exit code `1`.
+
+### Usage
+
+When `app-launcher` is installed, `APPS_LIB` is set and the library is sourced automatically. If you want to use the library without `app-launcher`, before using the library functions, you must set the `APPS_LIB` environment variable and source the library itself:
+
+```sh
+#!/usr/bin/env -S sh
+
+# Source the library
+. "/path/to/lib/app-lib.sh"
+
+# 1. Verify that the APPS_LIB variable and directory are valid
+check_apps_lib_dir
+
+# 2. Set the directory where libraries are stored
+export APPS_LIB="/path/to/lib"
+
+# 3. Verify that the APPS_LIB variable and directory are valid
+check_apps_lib_dir
+
+# 4. Verify that the required library files exist
+check_lib "utils.sh" "logger.sh"
+
+# If all checks pass, source the other libraries
+. "${APPS_LIB}/other.sh"
+. "${APPS_LIB}/another.sh"
+```
+
+### Testing
+
+To run the automated unit tests for the library functions, execute the test script from the project root directory:
+
+```sh
+chmod +x test/app-lib-test.sh
+./test/app-lib-test.sh
+```
+
+The test message language is automatically selected based on the system's `LANG` settings. To explicitly run the tests in a specific language:
+
+```sh
+# Lithuanian
+LANG=lt_LT.UTF-8 ./test/app-lib-test.sh
+
+# English
+LANG=C ./test/app-lib-test.sh
 ```
