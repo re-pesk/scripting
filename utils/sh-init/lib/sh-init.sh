@@ -184,7 +184,7 @@ function_exist() {
 
   failed=0
   func_list=""
-  
+
   for func_name in "$@"; do
     case "$(LC_ALL=C type "${func_name}" 2>/dev/null)" in
       ( *"shell function"* )
@@ -201,11 +201,11 @@ function_exist() {
 
 # ==============================================================================
 # Funkcija/Function: file_exist
-# Aprašymas:         Tikrina, ar nurodyti failai egzistuoja ir yra 
-#                    nuskaitomi. Palaiko neprivalomą bazinio katalogo parametrą 
+# Aprašymas:         Tikrina, ar nurodyti failai egzistuoja ir yra
+#                    nuskaitomi. Palaiko neprivalomą bazinio katalogo parametrą
 #                    (--dir=, -dir=, -d=).
-# Description:       Checks if the specified files exist and are 
-#                    readable. Supports an optional base directory flag 
+# Description:       Checks if the specified files exist and are
+#                    readable. Supports an optional base directory flag
 #                    (--dir=, -dir=, -d=).
 # ==============================================================================
 file_exist() {
@@ -240,7 +240,7 @@ file_exist() {
         -- "${base_dir}${file}" >&2
       # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
       # Exit the script with error code 1.
-      exit 1
+      return 1
     fi
   done
 }

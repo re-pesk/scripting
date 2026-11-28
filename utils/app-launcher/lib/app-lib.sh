@@ -20,7 +20,7 @@ check_apps_lib(){
     esac
     # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
     # Exit the script with error code 1.
-    exit 1
+    return 1
   fi
 
   # Tikrinama, ar kintamajame APPS_LIB nurodytas kelias nėra neegzistuojantis katalogas.
@@ -34,7 +34,7 @@ check_apps_lib(){
     esac
     # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
     # Exit the script with error code 1.
-    exit 1
+    return 1
   fi
 }
 
@@ -56,7 +56,7 @@ check_lib() {
     esac
     # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
     # Exit the script with error code 1.
-    exit 1
+    return 1
   fi
 
   # Tikrinama, ar failai, kurių pavadinimai pateikti, yra kataloge ${APPS_LIB}.
@@ -79,6 +79,6 @@ check_lib() {
   # Jeigu buvo nerastų failų, išeinama su klaidos kodu 1.
   # If any files were not found, the program exits with error code 1.
   if [ "${errors}" -gt 0 ]; then
-    exit 1
+    return 1
   fi
 }
