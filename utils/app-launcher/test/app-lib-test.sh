@@ -1,11 +1,12 @@
 #!/usr/bin/env -S sh
 # shellcheck shell=sh
+# shellcheck disable=2317
 
 # ==============================================================================
 # Failas:      test/app-lib-test.sh
-# Aprašymas:   Automatiniai testai funkcijoms check_apps_lib ir check_lib.
+# Aprašymas:   Automatiniai testai funkcijoms check_apps_lib_var ir check_lib.
 # File:        test/app-lib-test.sh
-# Description: Automated tests for check_apps_lib and check_lib functions.
+# Description: Automated tests for check_apps_lib_var and check_lib functions.
 # ==============================================================================
 
 # ==============================================================================
@@ -118,57 +119,57 @@ touch "${TMP_TEST_DIR}/lib1.sh"
 touch "${TMP_TEST_DIR}/lib2.sh"
 
 # ------------------------------------------------------------------------------
-# 1. check_apps_lib testai / Tests for check_apps_lib
+# 1. check_apps_lib_var testai / Tests for check_apps_lib_var
 # ------------------------------------------------------------------------------
 
 # Testas 1.1: APPS_LIB nenustatytas (anglų k.)
 test_1_1() {
   unset APPS_LIB
-  LANG=C check_apps_lib
+  LANG=C check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib: APPS_LIB nenustatytas (EN)" \
-  "check_apps_lib: APPS_LIB unset (EN)")" \
+  "check_apps_lib_var: APPS_LIB nenustatytas (EN)" \
+  "check_apps_lib_var: APPS_LIB unset (EN)")" \
   1 "Error: Environment variable APPS_LIB is not set!" test_1_1
 
 # Testas 1.2: APPS_LIB nenustatytas (lietuvių k.)
 test_1_2() {
   APPS_LIB=""
-  LANG=lt_LT.UTF-8 check_apps_lib
+  LANG=lt_LT.UTF-8 check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib: APPS_LIB tuščias (LT)" \
-  "check_apps_lib: APPS_LIB empty (LT)")" \
+  "check_apps_lib_var: APPS_LIB tuščias (LT)" \
+  "check_apps_lib_var: APPS_LIB empty (LT)")" \
   1 "Klaida: Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
 
 # Testas 1.3: APPS_LIB nurodo neegzistuojantį katalogą (anglų k.)
 test_1_3() {
   APPS_LIB="${TMP_TEST_DIR}/neegzistuojantis_katalogas"
-  LANG=C check_apps_lib
+  LANG=C check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib: Katalogas neegzistuoja (EN)" \
-  "check_apps_lib: Directory does not exist (EN)")" \
+  "check_apps_lib_var: Katalogas neegzistuoja (EN)" \
+  "check_apps_lib_var: Directory does not exist (EN)")" \
   1 "does not exist!" test_1_3
 
 # Testas 1.4: APPS_LIB nurodo neegzistuojantį katalogą (lietuvių k.)
 test_1_4() {
   APPS_LIB="${TMP_TEST_DIR}/neegzistuojantis_katalogas"
-  LANG=lt_LT.UTF-8 check_apps_lib
+  LANG=lt_LT.UTF-8 check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib: Katalogas neegzistuoja (LT)" \
-  "check_apps_lib: Directory does not exist (LT)")" \
+  "check_apps_lib_var: Katalogas neegzistuoja (LT)" \
+  "check_apps_lib_var: Directory does not exist (LT)")" \
   1 "neegzistuoja!" test_1_4
 
 # Testas 1.5: APPS_LIB teisingai nustatytas ir katalogas egzistuoja
 test_1_5() {
   APPS_LIB="${TMP_TEST_DIR}"
-  check_apps_lib
+  check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib: Teisingas katalogas (Sėkmė)" \
-  "check_apps_lib: Valid directory (Success)")" \
+  "check_apps_lib_var: Teisingas katalogas (Sėkmė)" \
+  "check_apps_lib_var: Valid directory (Success)")" \
   0 "" test_1_5
 
 # ------------------------------------------------------------------------------
