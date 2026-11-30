@@ -28,6 +28,7 @@ POSIX `sh` suderinama pagalbinė apvalkalo (shell) biblioteka, skirta daugiakalb
 * **Lokalizuoti pranešimai (`lang_msg`):** Automatiškai parenka tekstą pagal `--lang=`, `-lang=`, `-l=` parametrą arba sistemos `$LANG` kintamąjį su atsargine paieškos grandine (`<kalba>=` -> `en_US=` -> `*=`) ir `printf` šablonų palaikymu.
 * **Funkcijų perrašymo kontrolė (`function_exist`):** Patikrina, ar funkcija jau deklaruota dabartinėje aplinkoje, ir įspėja apie galimą konfliktą.
 * **Failų prieinamumo patikra (`file_exist`):** Patikrina, ar vienas ar keli nurodyti failai egzistuoja ir yra nuskaitomi, palaikant neprivalomą bazinio katalogo parametrą.
+* **Tiesioginio vykdymo kontrolė (`is_script_sourced`):** Saugiklio funkcija, patikrinanti, ar scenarijus buvo įterptas kaip biblioteka, ir blokuojanti tiesioginį jo paleidimą.
 
 ## Diegimas ir įterpimas
 
@@ -105,6 +106,21 @@ file_exist "./lib/utils.sh" "./lib/config.sh"
 
 # 2. Tikrinant kelis failus nurodytame baziniame kataloge
 file_exist -d="/usr/local/lib/myapp" "core.sh" "network.sh" "logger.sh"
+```
+
+### `is_script_sourced <vykdomo_scenarijaus_kelias> <bibliotekos_pavadinimas>`
+
+Saugiklio funkcija, užtikrinanti, kad scenarijaus failas būtų naudojamas tik kaip įterptoji biblioteka, o ne vykdomas tiesiogiai.
+
+* **Grąžina `0`:** Scenarijus įterptas kaip biblioteka (`$1` failo pavadinimas nesutampa su `$2`).
+* **Grąžina `1`:** Perduota mažiau nei 2 argumentai; į `stderr` išvedamas klaidos pranešimas.
+* **Grąžina `2`:** Failas paleistas tiesiogiai (`$1` failo pavadinimas sutampa su `$2`); į `stderr` išvedamas nurodymas failą įterpti.
+
+**Pavyzdys:**
+
+```sh
+# Pagrindinio bibliotekos failo pradžioje:
+is_script_sourced "$0" 'mano-biblioteka.sh' || return $? 2>/dev/null || exit $?
 ```
 
 ## Testavimas

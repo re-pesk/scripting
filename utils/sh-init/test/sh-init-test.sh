@@ -330,6 +330,72 @@ assert_equal \
   "$(_lang_msg "file_exist: nerasto failo su -d= klaidos pranešimas (en_US)" "file_exist: missing file with -d= error message (en_US)")" \
   "Error: File '${PROJECT_LIB_DIR}/nerastas.sh' not found or not readable!" "${out}"
 
+printf '\n=== %s ===\n\n' \
+  "$(_lang_msg "6. Funkcijos is_script_sourced testai" "6. is_script_sourced Function Tests")"
+
+# 6.1 Scenarijus įterptas kaip biblioteka ($0 nesutampa su bibliotekos pavadinimu)
+# 6.1 Script is sourced as a library ($0 does not match library name)
+out=$(is_script_sourced "/usr/local/bin/main-app.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: įterptas failas grąžina kodą 0" "is_script_sourced: sourced file returns exit code 0")" \
+  0 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: įterptas failas nieko neišveda" "is_script_sourced: sourced file produces no output")" \
+  "" "${out}"
+
+# 6.2 Nepakanka argumentų (grąžina kodą 1)
+# 6.2 Insufficient arguments (returns exit code 1)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: per mažai argumentų (lt_LT) grąžina kodą 1" "is_script_sourced: too few arguments (lt_LT) returns exit code 1")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: klaidos pranešimas trūkstant argumentų (lt_LT)" "is_script_sourced: missing arguments error message (lt_LT)")" \
+  "Klaida: funkcija \`is_script_sourced\` reikalauja 2 argumentų, pateikta: 1" "${out}"
+
+out=$(LANG="en_US.UTF-8" is_script_sourced 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: be argumentų (en_US) grąžina kodą 1" "is_script_sourced: no arguments (en_US) returns exit code 1")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: klaidos pranešimas be argumentų (en_US)" "is_script_sourced: no arguments error message (en_US)")" \
+  "Error: Function \`is_script_sourced\` requires 2 arguments, provided: 0" "${out}"
+
+# 6.3 Tiesioginis vykdymas ($0 sutampa su bibliotekos pavadinimu, grąžina kodą 2)
+# 6.3 Direct execution ($0 matches library name, returns exit code 2)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "./lib/sh-init.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (lt_LT) grąžina kodą 2" "is_script_sourced: direct execution (lt_LT) returns exit code 2")" \
+  2 "${exit_code}"
+message="$(_lang_msg "is_script_sourced: tiesioginio vykdymo pranešimas (lt_LT)" "is_script_sourced: direct execution message (lt_LT)")"
+case "${out}" in
+  ( *"negali būti vydomas tiesiogiai"* )
+    assert_equal "${message}" "ok" "ok"
+    ;;
+  (*)
+    assert_equal "${message}" "Klaida: Šis failas..." "${out}"
+    ;;
+esac
+
+out=$(LANG="en_US.UTF-8" is_script_sourced "sh-init.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (en_US) grąžina kodą 2" "is_script_sourced: direct execution (en_US) returns exit code 2")" \
+  2 "${exit_code}"
+message="$(_lang_msg "is_script_sourced: tiesioginio vykdymo pranešimas (lt_LT)" "is_script_sourced: direct execution message (lt_LT)")"
+case "${out}" in
+  (*"cannot be executed directly"*)
+    assert_equal "${message}" "ok" "ok"
+    ;;
+  (*)
+    assert_equal "${message}" "Error: This file..." "${out}"
+    ;;
+esac
+
 printf '\n=== %s ===\n\n' "$(_lang_msg "Rezultatai" "Results")"
 printf "$(_lang_msg "Iš viso testų: %d | Pavyko: %d | Nepavyko: %d" "Total tests: %d | Passed: %d | Failed: %d")\n\n" \
   "${TESTS_TOTAL}" "${TESTS_PASSED}" "${TESTS_FAILED}"
