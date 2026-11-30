@@ -19,7 +19,7 @@ unset script_name
 
 # Jeigu SH_INIT_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
 # If variable SH_INIT_LOADED exists and is equal to "true", sourcing of file is terminated.
-if [ -n "${SH_INIT_LOADED}" ] && [ "${SH_INIT_LOADED}" = "true" ]; then
+if [ "${SH_INIT_LOADED}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
       (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' 'sh-init.sh' >&2 ;;
@@ -244,3 +244,35 @@ file_exist() {
     fi
   done
 }
+
+# =====================================================================================
+# Funkcija / Function: is_script_sourced
+# Aprašymas:           Saugiklio funkcija, skirta užtikrinti, kad scenarijaus failas 
+#                      bus naudojamas tik kaip biblioteka.
+#                      Jeigu failas vykdomas tiesiogiai,
+#                      $0 saugomas scenarijaus pavadinimas atitiks pateiktą pavadinimą.
+# Description:         Guard function to ensure the script file
+#                      is ONLY used as a sourced library.
+#                      If executed directly,
+#                      $0 will contain the script name, matching guard.
+# Naudojimas / Usage:  is_script_sourced "$0" 'sh-init.sh' || return $? 2>/dev/null || exit $?
+# =====================================================================================
+is_script_sourced()(
+  if [ "$#" -lt 2 ]; then
+    case "${LANG%".UTF-8"}" in
+      (lt_LT) printf 'Klaida: funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s\n' "$#" >&2 ;;
+      (*)     printf 'Error: Function `is_script_sourced` requires 2 arguments, provided: %s\n' "$#" >&2 ;;
+    esac
+    return 1
+  fi
+
+  script_name="$1"
+  name_to_check="$2"
+  if [ "${script_name##*/}" = "${name_to_check}" ]; then
+    case "${LANG%".UTF-8"}" in
+      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
+      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
+    esac
+    return 2
+  fi
+)

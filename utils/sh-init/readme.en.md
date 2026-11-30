@@ -28,6 +28,7 @@ A POSIX `sh`-compatible helper library for localized message formatting, functio
 * **Localized Messages (`lang_msg`):** Automatically selects strings matching `--lang=`, `-lang=`, `-l=`, or the system `$LANG` variable with a fallback chain (`<locale>=` -> `en_US=` -> `*=`) and `printf` template support.
 * **Function Overwrite Control (`function_exist`):** Checks whether a function is already defined in the current environment and warns about potential conflicts.
 * **File Availability Check (`file_exist`):** Verifies that one or more specified files exist and are readable, supporting an optional base directory flag.
+* **Direct Execution Guard (`is_script_sourced`):** A guard function that verifies whether a script has been sourced as a library and blocks direct execution.
 
 ## Installation & Sourcing
 
@@ -105,6 +106,21 @@ file_exist "./lib/utils.sh" "./lib/config.sh"
 
 # 2. Checking multiple files inside a specified base directory
 file_exist -d="/usr/local/lib/myapp" "core.sh" "network.sh" "logger.sh"
+```
+
+### `is_script_sourced <invoked_script_path> <library_name>`
+
+A guard function ensuring that the script file is only used as a sourced library rather than executed directly.
+
+* **Returns `0`:** The script is sourced as a library (the basename of `$1` does not match `$2`).
+* **Returns `1`:** Fewer than 2 arguments were provided; prints an error message to `stderr`.
+* **Returns `2`:** The file was executed directly (the basename of `$1` matches `$2`); prints instructions to `stderr` to source the file instead.
+
+**Example:**
+
+```sh
+# At the top of your library file:
+is_script_sourced "$0" 'mano-biblioteka.sh' || return $? 2>/dev/null || exit $?
 ```
 
 ## Testing
