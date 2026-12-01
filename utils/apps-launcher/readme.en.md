@@ -16,9 +16,9 @@ If the `${HOME}/.apps/bin` directory does not exist, create it and add the instr
 NL='
 '
 
-# ==============
+# ============
 # Installation
-# ==============
+# ============
 
 # Create directory tree
 : "${APPS_HOME:="${HOME}/.apps"}"
@@ -47,18 +47,21 @@ if [ ! -d "${APPS_STORE}/apps-launcher" ]; then
 fi
 
 # Give execution rights to executables
-chmod +x ~/.apps/store/app_launcher/bin/*
+chmod +x ~/.apps/store/apps-launcher/bin/*
 
 # Create symlinks to executables
 "${APPS_STORE}/apps-launcher/bin/config-manager.sh" --mode=config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-link
 config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-apps-links config-insert config-remove config-sort
 config-link "${APPS_STORE}/apps-launcher/bin/apps-launcher.sh" "${APPS_BIN}" apps-launcher
 config-link "${APPS_STORE}/apps-launcher/bin/apps-docs.sh" "${APPS_BIN}" apps-docs apps-man apps-md
+config-link "${APPS_STORE}/apps-launcher/lib/apps-lib-loader.sh" "${APPS_LIB}" apps-lib-loader.sh
+
+# ===============================
 
 # Create configuration file
-[ -f "${HOME}/.apps/.app_paths.conf" ] || printf '%s\n' "# Configuration template for apps-launcher
+[ -f "${HOME}/.apps/.apps_paths.conf" ] || printf '%s\n' "# Configuration template for apps-launcher
 # Format: command=directory_path:actual_executable (colon and executable are optional)
-# ----" > "${HOME}/.apps/.app_paths.conf"
+# ----" > "${HOME}/.apps/.apps_paths.conf"
 
 # Check if the configuration is already in the file `.profile` to avoid duplicates
 file_content="$(cat "${HOME}/.profile")"
@@ -95,6 +98,14 @@ case ":$PATH:" in
   ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}" ;;
 esac
 
+if [ -r "${APPS_HOME}/.apps_paths.conf" ] ; then
+  export APPS_PATHS_CONF="${APPS_HOME}/.apps_paths.conf"
+fi
+
+if [ -r "${APPS_HOME}/.apps_paths.conf" ] ; then
+  export APPS_PRELOAD_CONF="${APPS_HOME}/.apps_preload.conf"
+fi
+
 # end init apps-launcher
 STR
 )"
@@ -105,6 +116,49 @@ cp -T "${HOME}/.profile" "${HOME}/.profile.$(date "+%Y%m%d-%H%M%S-%3N").apps-lau
 # Append blank lines followed by the multi-line text
 printf "${insert}${TO_PROFILE}" >> "${HOME}/.profile"
 echo "Multi-line text with a leading blank line added to ${HOME}/.profile"
+
+# =============================
+# Creating .apps_preload.conf
+# =============================
+
+# Create configuration file
+[ -f "${HOME}/.apps/.apps_preload.conf" ] || printf '%s\n' "# Preloaded libraries" > "${HOME}/.apps/.apps_preload.conf"
+
+# Check if the configuration is already in the file `.bashrc` to avoid duplicates
+file_content="$(cat "${HOME}/.bashrc")"
+case "${file_content}" in
+  ( *'# begin include apps-launcher'* )
+    echo "Configuration already exists in ${HOME}/.bashrc"
+    exit 1
+    ;;
+esac
+
+# Check, if file `.bashrc` ends with newlines (\n)
+insert=""
+case "${file_content}" in
+  ( *"$'\n\n'" ) ;;
+  ( *"$'\n'" ) insert="${NL}" ;;
+  ( * ) insert="${NL}${NL}" ;;
+esac
+
+# Create a multi-line string to insert into ${HOME}/.bashrc
+TO_BASHRC="$(cat << 'STR'
+# begin include apps-launcher
+
+if [ -r "${APPS_LIB}/apps-lib-loader.sh" ] ; then
+  . "${APPS_LIB}/apps-lib-loader.sh"
+fi
+
+# end include apps-launcher
+STR
+)"
+    
+# Create a timestamped backup
+cp -T "${HOME}/.bashrc" "${HOME}/.bashrc.$(date "+%Y%m%d-%H%M%S-%3N").apps-launcher"
+
+# Append blank lines followed by the multi-line text
+printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
+echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
 ```
 
 Before using, install [glow](../../install/misc/glow/glow_install.md).
