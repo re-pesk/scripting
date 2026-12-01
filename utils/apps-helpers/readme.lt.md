@@ -2,7 +2,7 @@
 
 *[Angliškai](readme.en.md)*
 
-# apps-lib
+# apps-helpers
 
 Pagalbinės funkcijos, padedančios naudotis `apps-launcher` sistema.
 
@@ -20,62 +20,49 @@ NL='
 # Diegimas
 # ==============
 
+# Tikrinama, ar `apps-launcher` įdiegtas
 if [ -z "${APPS_HOME}" ] || [ ! -d "${APPS_HOME}" ]; then
-  case "${LANG%%.*}" in
-    ( lt_LT ) echo 'Klaida! Pirmiau įdiekite `apps-laucher`!';;
-    ( * )     echo 'Error! Install `apps-launcher` first!';;
-  esac
+  echo 'Klaida! Pirmiau įdiekite `apps-laucher`!'
 fi
 
-if [ ! -d "${APPS_STORE}/apps-lib" ]; then
+# Tikrinama, ar yra `apps-helpers` failai
+if [ ! -d "${APPS_STORE}/apps-helpers" ]; then
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
-  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/apps-lib
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/apps-helpers
 
-  mkdir -p "${APPS_STORE}/apps-lib/share/doc" && \
-    ln -frs "${APPS_STORE}/apps-lib/"readme*.md "${APPS_STORE}/apps-lib/share/doc/"
+  mkdir -p "${APPS_STORE}/apps-helpers/share/doc" && \
+    ln -frs "${APPS_STORE}/apps-helpers/"readme*.md "${APPS_STORE}/apps-helpers/share/doc/"
 fi
 
-# Sukurti simbolines nuorodas į bibliotekų failus
-config-link "${APPS_STORE}/apps-lib/lib/apps-lib.sh" "${APPS_LIB}" apps-lib.sh
+# Sukurti simbolinę nuorodą į bibliotekos failą
+config-link "${APPS_STORE}/apps-helpers/lib/apps-helpers.sh" "${APPS_LIB}" apps-helpers.sh
 
-# Kad būtų išvengta pasikartojimų, tikrinama, ar konfigūavimo nuostatos jau yra faile `.bashrc`
-file_content="$(cat "${HOME}/.bashrc")"
+# Kad būtų išvengta pasikartojimų, tikrinama, ar įrašas jau yra faile `.apps_preload.conf`
+file_content="$(cat "${APPS_PRELOAD_CONF}")"
 case "${file_content}" in
-  ( *'. "${APPS_LIB}/apps-lib.sh"'* )
-    echo "Configuration already exists in ${HOME}/.bashrc"
+  ( *'apps-helpers.sh'* )
+    echo "Įrašas faile '${APPS_PRELOAD_CONF}' jau yra.";;
     exit 1
     ;;
+  ( * ) ;;
 esac
 
-# Tikrinama, ar failas .bashrc baigiasi naujomis eilutėmis (\n)
+# Tikrinama, ar failas .apps_preload.conf baigiasi naujomis eilutėmis (\n)
 insert=""
 case "${file_content}" in
-  ( *"$'\n\n'" ) ;;
-  ( *"$'\n'" ) insert="${NL}" ;;
-  ( * ) insert="${NL}${NL}" ;;
+  ( *"$'\n'" ) ;;
+  ( * ) insert="${NL}" ;;
 esac
 
-# Sukuriamas daugiaeilis tekstas įterpti į ${HOME}/.bashrc
-TO_BASHRC="$(cat << 'STR'
-# begin include apps-lib.sh
-
-if [ -r "${APPS_LIB}/apps-lib.sh" ] ; then
-  . "${APPS_LIB}/apps-lib.sh"
-fi
-
-# end include apps-lib.sh
-STR
-)"
-
 # Išsaugomas atsarginis failas su pavadinime nurodyta sukūrimo data
-cp -T "${HOME}/.bashrc" "${HOME}/.bashrc.$(date "+%Y%m%d-%H%M%S-%3N").apps-lib"
+cp -T "${APPS_PRELOAD_CONF}" "${APPS_PRELOAD_CONF}.$(date "+%Y%m%d-%H%M%S-%3N").apps-helpers"
 
 # Pridedamos tuščios eilutės su daugiaeiliu tekstu
-printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
-echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
+printf "${insert}apps-helpers.sh\n" >> "${APPS_PRELOAD_CONF}"
+echo "Bibliotekos pavadinimas pridėtas į '${APPS_PRELOAD_CONF}'."
 
-# Įkeliamas bibliotekos ${APPS_LIB}/apps-lib.sh failas
-. "${APPS_LIB}/apps-lib.sh"
+# Bibliotekos ${APPS_LIB}/apps-helpers.sh failas į dabartinę sesiją
+. "${APPS_LIB}/apps-helpers.sh"
 ```
 
 ## Bibliotekos funkcijos
@@ -91,7 +78,7 @@ echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
 #!/usr/bin/env -S sh
 
 # Įkeliama biblioteka
-. "/kelias/iki/lib/apps-lib.sh"
+. "/kelias/iki/lib/apps-helpers.sh"
 
 # 1. Patikrinama, ar APPS_LIB kintamasis ir katalogas yra tinkami
 check_apps_lib_dir
@@ -115,16 +102,16 @@ check_lib "kita.sh" "dar_viena.sh"
 Norėdami paleisti automatinius bibliotekos funkcijų testus, vykdykite testų scenarijų iš projekto šakninio katalogo:
 
 ```sh
-chmod +x test/apps-lib-test.sh
-./test/apps-lib-test.sh
+chmod +x test/apps-helpers-test.sh
+./test/apps-helpers-test.sh
 ```
 
 Testų pranešimų kalba automatiškai parenkama pagal sistemos `LANG` nustatymus. Norėdami priverstinai paleisti testus konkrečia kalba:
 
 ```sh
 # Lietuvių kalba
-LANG=lt_LT.UTF-8 ./test/apps-lib-test.sh
+LANG=lt_LT.UTF-8 ./test/apps-helpers-test.sh
 
 # Numatytąja sistemos kalba
-LANG=C ./test/apps-lib-test.sh
+LANG=C ./test/apps-helpers-test.sh
 ```
