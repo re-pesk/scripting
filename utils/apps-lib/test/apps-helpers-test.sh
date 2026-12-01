@@ -28,7 +28,7 @@ case "$0" in
 esac
 
 PROJECT_LIB_DIR="$(CDPATH='' cd -P -- "${PROJECT_TEST_DIR}/../lib" && pwd -P)" || exit 1
-TESTED_LIB="${PROJECT_LIB_DIR}/apps-lib.sh"
+TESTED_LIB="${PROJECT_LIB_DIR}/apps-helpers.sh"
 
 if [ ! -f "${TESTED_LIB}" ]; then
   # shellcheck disable=SC2059
@@ -38,7 +38,7 @@ if [ ! -f "${TESTED_LIB}" ]; then
   exit 1
 fi
 
-# shellcheck source=../lib/apps-lib.sh
+# shellcheck source=../lib/apps-helpers.sh
 . "${TESTED_LIB}"
 
 # Testų skaitikliai / Test counters

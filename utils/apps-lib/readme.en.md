@@ -2,7 +2,7 @@
 
 *[Lithuanian](readme.lt.md)*
 
-# apps-lib
+# apps-helpers
 
 Helper functions to use with `apps-launcher`.
 
@@ -20,62 +20,50 @@ NL='
 # Installation
 # ==============
 
+# Check if `apps-launcher` is installed
 if [ -z "${APPS_HOME}" ] || [ ! -d "${APPS_HOME}" ]; then
-  case "${LANG%%.*}" in
-    ( lt_LT ) echo 'Klaida! Pirmiau įdiekite `apps-laucher`!';;
-    ( * )     echo 'Error! Install `apps-launcher` first!';;
-  esac
+  echo 'Error! Install `apps-launcher` first!'
+  exit 1
 fi
 
-if [ ! -d "${APPS_STORE}/apps-lib" ]; then
+# Check if `apps-helpers` is installed
+if [ ! -d "${APPS_STORE}/apps-helpers" ]; then
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
-  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/apps-lib
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/apps-helpers
 
-  mkdir -p "${APPS_STORE}/apps-lib/share/doc" && \
-    ln -frs "${APPS_STORE}/apps-lib/"readme*.md "${APPS_STORE}/apps-lib/share/doc/"
+  mkdir -p "${APPS_STORE}/apps-helpers/share/doc" && \
+    ln -frs "${APPS_STORE}/apps-helpers/"readme*.md "${APPS_STORE}/apps-helpers/share/doc/"
 fi
 
-# Create symlinks to libraries' files
-config-link "${APPS_STORE}/apps-lib/lib/apps-lib.sh" "${APPS_LIB}" apps-lib.sh
+# Create symlink to library file
+config-link "${APPS_STORE}/apps-helpers/lib/apps-helpers.sh" "${APPS_LIB}" apps-helpers.sh
 
-# Check if the configuration is already in the file `.bashrc` to avoid duplicates
-file_content="$(cat "${HOME}/.bashrc")"
+# Check if the record is already in the file `.apps_preload.conf` to avoid duplicates
+file_content="$(cat "${APPS_PRELOAD_CONF}")"
 case "${file_content}" in
-  ( *'. "${APPS_LIB}/apps-lib.sh"'* )
-    echo "Configuration already exists in ${HOME}/.bashrc"
+  ( *'apps-helpers.sh'* )
+    echo "Record already exists in ${APPS_PRELOAD_CONF}."
     exit 1
     ;;
+  ( * ) ;;
 esac
 
-# Check, if file .bashrc ends with newlines (\n)
+# Check, if file .apps_preload.conf ends with newlines (\n)
 insert=""
 case "${file_content}" in
-  ( *"$'\n\n'" ) ;;
-  ( *"$'\n'" ) insert="${NL}" ;;
-  ( * ) insert="${NL}${NL}" ;;
+  ( *"$'\n'" ) ;;
+  ( * ) insert="${NL}" ;;
 esac
 
-# Create a multi-line string to insert into ${HOME}/.bashrc
-TO_BASHRC="$(cat << 'STR'
-# begin include apps-lib.sh
-
-if [ -r "${APPS_LIB}/apps-lib.sh" ] ; then
-  . "${APPS_LIB}/apps-lib.sh"
-fi
-
-# end include apps-lib.sh
-STR
-)"
-
 # Create a timestamped backup
-cp -T "${HOME}/.bashrc" "${HOME}/.bashrc.$(date "+%Y%m%d-%H%M%S-%3N").apps-lib"
+cp -T "${APPS_PRELOAD_CONF}" "${APPS_PRELOAD_CONF}.$(date "+%Y%m%d-%H%M%S-%3N").apps-helpers"
 
 # Append blank lines followed by the multi-line text
-printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
-echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
+printf "${insert}apps-helpers.sh\n" >> "${APPS_PRELOAD_CONF}"
+echo "Name of the library is added to ${APPS_PRELOAD_CONF}.";;
 
-# Source ${APPS_LIB}/apps-lib.sh library
-. "${APPS_LIB}/apps-lib.sh"
+# Source ${APPS_LIB}/apps-helpers.sh library to current session
+. "${APPS_LIB}/apps-helpers.sh"
 ```
 
 ## Functions in the library
@@ -91,7 +79,7 @@ When `apps-launcher` is installed, `APPS_LIB` is set and the library is sourced 
 #!/usr/bin/env -S sh
 
 # Source the library
-. "/path/to/lib/apps-lib.sh"
+. "/path/to/lib/apps-helpers.sh"
 
 # 1. Verify that the APPS_LIB variable and directory are valid
 check_apps_lib_dir
@@ -115,16 +103,16 @@ check_lib "other.sh" "another.sh"
 To run the automated unit tests for the library functions, execute the test script from the project root directory:
 
 ```sh
-chmod +x test/apps-lib-test.sh
-./test/apps-lib-test.sh
+chmod +x test/apps-helpers-test.sh
+./test/apps-helpers-test.sh
 ```
 
 The test message language is automatically selected based on the system's `LANG` settings. To explicitly run the tests in a specific language:
 
 ```sh
 # Lithuanian
-LANG=lt_LT.UTF-8 ./test/apps-lib-test.sh
+LANG=lt_LT.UTF-8 ./test/apps-helpers-test.sh
 
 # System default language
-LANG=C ./test/apps-lib-test.sh
+LANG=C ./test/apps-helpers-test.sh
 ```
