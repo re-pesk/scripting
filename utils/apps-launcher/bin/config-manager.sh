@@ -9,12 +9,12 @@ CALLED_AS=$(basename "$0")
 
 _execute_help() {
   case "${CALLED_AS}" in
-    (config-app-links)
+    (config-apps-links)
       cat << EOF
 Usage: ${CALLED_AS} <path_to_config_file> <target_executable> <dest_dir>
 
 Options:
-  -h|-help|--help            - Show this help message and exit
+  --help|-help|-h            - Show this help message and exit
 
 Description:
   Creates absolute, relative-safe symlinks inside the destination directory
@@ -26,7 +26,7 @@ EOF
 Usage: ${CALLED_AS} <path_to_config_file> <command=path[:executable]> [command2=path2 ...]
 
 Options:
-  -h|-help|--help            - Show this help message and exit
+  --help|-help|-h            - Show this help message and exit
 
 Description:
   Inserts or updates active paths or commented configuration entries into the file.
@@ -39,7 +39,7 @@ EOF
 Usage: ${CALLED_AS} <target_executable> <destination_directory> <link_name> [link_name2 ...]
 
 Options:
-  -h|-help|--help            - Show this help message and exit
+  --help|-help|-h            - Show this help message and exit
 
 Description:
   Creates absolute, relative-safe symlinks inside the destination directory
@@ -53,11 +53,11 @@ Usage:
   ${CALLED_AS} <options> <arguments ...>
 
 Options:
-  -h|-help|--help            - Show this help message and exit
-  -m|-mode|--mode=<command>  - Specify the command to execute
+   --help|-help|-h             - Show this help message and exit
+  (--mode|-mode|-m)=<command>  - Specify the command to execute
 
 Available commands:
-  config-app-links
+  config-apps-links
   config-insert
   config-link
   config-remove
@@ -171,7 +171,7 @@ fi
 # FUNCTIONS FOR EACH UTILITY
 # ==============================================================================
 
-config_app_links() {
+config_apps_links() {
   if [ "$#" -ne 3 ]; then
     echo "Usage: ${CALLED_AS} <path_to_config_file> <target_executable> <dest_dir>" >&2
     exit 1
@@ -188,7 +188,7 @@ config_app_links() {
     exit 1
   fi
 
-  # Verify that the main app-launcher executable exists
+  # Verify that the main apps-launcher executable exists
   if [ ! -f "${TARGET_EXE}" ]; then
     echo "Error: Target launcher executable ${TARGET_EXE} not found." >&2
     exit 1
@@ -447,8 +447,8 @@ config_sort() {
 # ==============================================================================
 
 case "${CALLED_AS}" in
-  (config-app-links)
-    config_app_links "$@"
+  (config-apps-links)
+    config_apps_links "$@"
     ;;
   (config-insert)
     config_insert "$@"
