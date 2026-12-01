@@ -16,9 +16,9 @@ Jeigu nėra sukurtas aplankas `${HOME}/.apps/bin`, sukurti ir įrašyti įtrauki
 NL='
 '
 
-# ==============
+# ============
 # Diegimas
-# ==============
+# ============
 
 # Sukuriamas katalogų medis
 : "${APPS_HOME:="${HOME}/.apps"}"
@@ -47,18 +47,21 @@ if [ ! -d "${APPS_STORE}/apps-launcher" ]; then
 fi
 
 # Suteikiamos vykdymo teisės vykdomiesiems failams
-chmod +x ~/.apps/store/app_launcher/bin/*
+chmod +x ~/.apps/store/apps-launcher/bin/*
 
 # Sukurti simbolines nuorodas į vykdomuosius failus
 "${APPS_STORE}/apps-launcher/bin/config-manager.sh" --mode=config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-link
 config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-apps-links config-insert config-remove config-sort
 config-link "${APPS_STORE}/apps-launcher/bin/apps-launcher.sh" "${APPS_BIN}" apps-launcher
 config-link "${APPS_STORE}/apps-launcher/bin/apps-docs.sh" "${APPS_BIN}" apps-docs apps-man apps-md
+config-link "${APPS_STORE}/apps-launcher/lib/apps-lib-loader.sh" "${APPS_LIB}" apps-lib-loader.sh
+
+# ===============================
 
 # Sukuriamas konfiguravimo failas
-[ -f "${HOME}/.apps/.app_paths.conf" ] || printf '%s\n' "# Configuration template for apps-launcher
+[ -f "${HOME}/.apps/.apps_paths.conf" ] || printf '%s\n' "# Configuration template for apps-launcher
 # Format: command=directory_path:actual_executable (colon and executable are optional)
-# ----" > "${HOME}/.apps/.app_paths.conf"
+# ----" > "${HOME}/.apps/.apps_paths.conf"
 
 # Kad būtų išvengta pasikartojimų, tikrinama, ar konfigūavimo nuostatos jau yra faile `.profile`
 file_content="$(cat "${HOME}/.profile")"
@@ -95,6 +98,14 @@ case ":$PATH:" in
   ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}" ;;
 esac
 
+if [ -r "${APPS_HOME}/.apps_paths.conf" ] ; then
+  export APPS_PATHS_CONF="${APPS_HOME}/.apps_paths.conf"
+fi
+
+if [ -r "${APPS_HOME}/.apps_paths.conf" ] ; then
+  export APPS_PRELOAD_CONF="${APPS_HOME}/.apps_preload.conf"
+fi
+
 # end init apps-launcher
 STR
 )"
@@ -105,6 +116,49 @@ cp -T "${HOME}/.profile" "${HOME}/.profile.$(date "+%Y%m%d-%H%M%S-%3N").apps-lau
 # Pridedamos tuščios eilutės su daugiaeiliu tekstu
 printf "${insert}${TO_PROFILE}" >> "${HOME}/.profile"
 echo "Multi-line text with a leading blank line added to ${HOME}/.profile"
+
+# =============================
+# Sukuriamas .apps_preload.conf
+# =============================
+
+# Sukuriamas konfiguravimo failas
+[ -f "${HOME}/.apps/.apps_preload.conf" ] || printf '%s\n' "# Preloaded libraries" > "${HOME}/.apps/.apps_preload.conf"
+
+# Kad būtų išvengta pasikartojimų, tikrinama, ar konfigūavimo nuostatos jau yra faile `.bashrc`
+file_content="$(cat "${HOME}/.bashrc")"
+case "${file_content}" in
+  ( *'# begin include apps-launcher'* )
+    echo "Configuration already exists in ${HOME}/.bashrc"
+    exit 1
+    ;;
+esac
+
+# Tikrinama, ar failas `.bashrc` baigiasi naujomis eilutėmis (\n)
+insert=""
+case "${file_content}" in
+  ( *"$'\n\n'" ) ;;
+  ( *"$'\n'" ) insert="${NL}" ;;
+  ( * ) insert="${NL}${NL}" ;;
+esac
+
+# Sukuriamas daugiaeilis tekstas įterpti į ${HOME}/.bashrc
+TO_BASHRC="$(cat << 'STR'
+# begin include apps-launcher
+
+if [ -r "${APPS_LIB}/apps-lib-loader.sh" ] ; then
+  . "${APPS_LIB}/apps-lib-loader.sh"
+fi
+
+# end include apps-launcher
+STR
+)"
+    
+# Išsaugomas atsarginis failas su pavadinime nurodyta sukūrimo data
+cp -T "${HOME}/.bashrc" "${HOME}/.bashrc.$(date "+%Y%m%d-%H%M%S-%3N").apps-launcher"
+
+# Pridedamos tuščios eilutės su daugiaeiliu tekstu
+printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
+echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
 ```
 
 Prieš naudodami įdiekite [glow](../../install/misc/glow/glow_install.md).
@@ -112,13 +166,11 @@ Prieš naudodami įdiekite [glow](../../install/misc/glow/glow_install.md).
 ## Naudojimas
 
 ```bash
-# Install Ballerina to ${APPS_STORE}/ballerina and then execute commands
 # Įdiekite Balleriną į ${APPS_STORE}/store/ballerina ir įvykdykite komandas
 config-link "${APPS_BIN}/apps-launcher" "${APPS_BIN}" bal
 config-insert "${APPS_HOME}/.app_paths.conf" "bal=${APPS_STORE}/ballerina/bin"
 bal --version
 
-# Install hyperfine to ${APPS_STORE}/hyperfine and then execute commands
 # Įdiekite hyperfine į ${APPS_STORE}/hyperfine ir įvykdykite komandas
 config-link "${APPS_BIN}/apps-launcher" "${APPS_BIN}" hyperfine
 config-insert "${APPS_HOME}/.app_paths.conf" "hyperfine=${APPS_STORE}/hyperfine/bin"
