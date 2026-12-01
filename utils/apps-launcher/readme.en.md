@@ -1,0 +1,128 @@
+[\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
+
+*[Lithuanian](readme.lt.md)*
+
+# apps-launcher
+
+Helper scripts that locate application executables when their installation directories are not in the `PATH` variable and they do not have symbolic links in directories included in `PATH`.
+
+# Preparation
+
+If the `${HOME}/.apps/bin` directory does not exist, create it and add the instruction to include it in the `PATH` variable to the `${HOME}/.profile` file.
+
+## Installation
+
+```bash
+NL='
+'
+
+# ==============
+# Installation
+# ==============
+
+# Create directory tree
+: "${APPS_HOME:="${HOME}/.apps"}"
+: "${APPS_STORE:="${APPS_HOME}/store"}"
+: "${APPS_BIN:="${APPS_HOME}/bin"}"
+: "${APPS_LIB:="${APPS_HOME}/lib"}"
+[ -d "${APPS_HOME}" ] || mkdir -p "${APPS_HOME}"
+[ -d "${APPS_STORE}" ] || mkdir -p "${APPS_STORE}"
+[ -d "${APPS_BIN}" ] || mkdir -p "${APPS_BIN}"
+[ -d "${APPS_LIB}" ] || mkdir -p "${APPS_LIB}"
+
+# Add the ${APPS_BIN} directory to PATH
+case ":${PATH}:" in
+  ( *":${HOME}/.apps/bin:"* );;
+  ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}";;
+esac
+
+# Download project files from repository, extract them to ${APPS_STORE} directory and
+# create symlink to readme files
+if [ ! -d "${APPS_STORE}/apps-launcher" ]; then
+  curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/apps-launcher
+
+  mkdir -p "${APPS_STORE}/apps-launcher/share/doc" && \
+    ln -frs "${APPS_STORE}/apps-launcher/"readme*.md "${APPS_STORE}/apps-launcher/share/doc/"
+fi
+
+# Give execution rights to executables
+chmod +x ~/.apps/store/app_launcher/bin/*
+
+# Create symlinks to executables
+"${APPS_STORE}/apps-launcher/bin/config-manager.sh" --mode=config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-link
+config-link "${APPS_STORE}/apps-launcher/bin/config-manager.sh" "${APPS_BIN}" config-apps-links config-insert config-remove config-sort
+config-link "${APPS_STORE}/apps-launcher/bin/apps-launcher.sh" "${APPS_BIN}" apps-launcher
+config-link "${APPS_STORE}/apps-launcher/bin/apps-docs.sh" "${APPS_BIN}" apps-docs apps-man apps-md
+
+# Create configuration file
+[ -f "${HOME}/.apps/.app_paths.conf" ] || printf '%s\n' "# Configuration template for apps-launcher
+# Format: command=directory_path:actual_executable (colon and executable are optional)
+# ----" > "${HOME}/.apps/.app_paths.conf"
+
+# Check if the configuration is already in the file `.profile` to avoid duplicates
+file_content="$(cat "${HOME}/.profile")"
+case "${file_content}" in
+  ( *'PATH="${APPS_BIN}${PATH:+:${PATH}}"'* )
+    echo "Configuration already exists in ${HOME}/.profile"
+    exit 1
+    ;;
+esac
+
+# Check, if file `.profile` ends with newlines (\n)
+insert=""
+case "${file_content}" in
+  ( *"$'\n\n'" ) ;;
+  ( *"$'\n'" ) insert="${NL}" ;;
+  ( * ) insert="${NL}${NL}" ;;
+esac
+
+# Create a multi-line string to insert into ${HOME}/.profile
+TO_PROFILE="$(cat << 'STR'
+# begin init apps-launcher
+
+# Define the root apps-launcher
+export APPS_HOME="${HOME}/.apps"
+
+# Define the paths for internal structure
+export APPS_BIN="${APPS_HOME}/bin"
+export APPS_LIB="${APPS_HOME}/lib"
+export APPS_STORE="${APPS_HOME}/store"
+
+# Safely add the custom bin directory to PATH
+case ":$PATH:" in
+  ( *":${APPS_BIN}:"* ) ;;
+  ( * ) export PATH="${APPS_BIN}${PATH:+:${PATH}}" ;;
+esac
+
+# end init apps-launcher
+STR
+)"
+    
+# Create a timestamped backup
+cp -T "${HOME}/.profile" "${HOME}/.profile.$(date "+%Y%m%d-%H%M%S-%3N").apps-launcher"
+
+# Append blank lines followed by the multi-line text
+printf "${insert}${TO_PROFILE}" >> "${HOME}/.profile"
+echo "Multi-line text with a leading blank line added to ${HOME}/.profile"
+```
+
+Before using, install [glow](../../install/misc/glow/glow_install.md).
+
+## Usage
+
+```bash
+# Install Ballerina to ${APPS_STORE}/ballerina and then execute commands
+config-link "${APPS_BIN}/apps-launcher" "${APPS_BIN}" bal
+config-insert "${HOME}/.app_paths.conf" "bal=${APPS_STORE}/ballerina/bin"
+bal --version
+
+# Install hyperfine to ${APPS_STORE}/hyperfine and then execute commands
+config-link "${APPS_BIN}/apps-launcher" "${APPS_BIN}" hyperfine
+config-insert "${HOME}/.app_paths.conf" "hyperfine=${APPS_STORE}/hyperfine/bin"
+hyperfine --version
+
+apps-docs hyperfine
+apps-man hyperfine
+apps-md hyperfine
+```

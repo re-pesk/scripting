@@ -3,21 +3,21 @@
 HELP_MESSAGE="$(
     cat <<EOF
 Usage:
-  app-docs -h|-help|--help,
-  app-man  -h|-help|--help,
-  app-md   -h|-help|--help  - show this message and exit
+  apps-docs -h|-help|--help,
+  apps-man  -h|-help|--help,
+  apps-md   -h|-help|--help  - show this message and exit
 
-  app-docs --man <name>,
-  app-man <name>            - open man page
+  apps-docs --man <name>,
+  apps-man <name>            - open man page
 
-  app-docs --md <name>,
-  app-md <name>             - open Markdown file
+  apps-docs --md <name>,
+  apps-md <name>             - open Markdown file
 
-  app-docs <name>           - show found documentation
+  apps-docs <name>           - show found documentation
 EOF
 )"
 
-CONFIG_FILE="${APPS_HOME}/.app_paths.conf"
+CONFIG_FILE="${APPS_HOME}/.apps_paths.conf"
 CALLED_AS=$(basename "$0")
 MODE=""
 TARGET=""
@@ -30,15 +30,15 @@ fi
 
 # Režimo ir TARGET nustatymas naudojant case
 case "${CALLED_AS}" in
-  (app-man)
+  (apps-man)
     MODE="man"
     TARGET="$1"
     ;;
-  (app-md)
+  (apps-md)
     MODE="md"
     TARGET="$1"
     ;;
-  (app-docs)
+  (apps-docs)
     case "$1" in
       (--man)
         MODE="man"
@@ -66,7 +66,7 @@ fi
 # Konfigūracinio failo patikra (.app_paths)
 TARGET_DIRS=()
 if [ -f "$CONFIG_FILE" ]; then
-  APP_DIR=$(grep "^${TARGET}=" "${APPS_HOME}/.app_paths.conf" | cut -d'=' -f2 | cut -d':' -f1)
+  APP_DIR=$(grep "^${TARGET}=" "${APPS_HOME}/.apps_paths.conf" | cut -d'=' -f2 | cut -d':' -f1)
   if [ -n "${APP_DIR}" ]; then
     TARGET_DIRS=("${APP_DIR}")
     [[ "${APP_DIR}" == *"/bin" ]] && TARGET_DIRS+=("$(dirname "${APP_DIR}")")
