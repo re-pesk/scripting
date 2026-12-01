@@ -1,11 +1,11 @@
 #!/usr/bin/env -S sh
 # shellcheck shell=sh
-# shellcheck disable=2317
+# shellcheck disable=SC2034,SC2317
 
 # ==============================================================================
-# Failas:      test/app-lib-test.sh
+# Failas:      test/apps-lib-test.sh
 # Aprašymas:   Automatiniai testai funkcijoms check_apps_lib_var ir check_lib.
-# File:        test/app-lib-test.sh
+# File:        test/apps-lib-test.sh
 # Description: Automated tests for check_apps_lib_var and check_lib functions.
 # ==============================================================================
 
@@ -28,7 +28,7 @@ case "$0" in
 esac
 
 PROJECT_LIB_DIR="$(CDPATH='' cd -P -- "${PROJECT_TEST_DIR}/../lib" && pwd -P)" || exit 1
-TESTED_LIB="${PROJECT_LIB_DIR}/app-lib.sh"
+TESTED_LIB="${PROJECT_LIB_DIR}/apps-lib.sh"
 
 if [ ! -f "${TESTED_LIB}" ]; then
   # shellcheck disable=SC2059
@@ -38,7 +38,7 @@ if [ ! -f "${TESTED_LIB}" ]; then
   exit 1
 fi
 
-# shellcheck source=../lib/app-lib.sh
+# shellcheck source=../lib/apps-lib.sh
 . "${TESTED_LIB}"
 
 # Testų skaitikliai / Test counters
@@ -47,7 +47,7 @@ TESTS_FAILED=0
 
 # Sukuriamas laikinas katalogas PROJECT_TEST_DIR viduje pagal šabloną
 # Create a temporary directory inside PROJECT_TEST_DIR matching the template
-TMP_TEST_DIR="$(mktemp -d "${PROJECT_TEST_DIR}/tmp.app-lib-test_.XXXXXX")" || exit 1
+TMP_TEST_DIR="$(mktemp -d "${PROJECT_TEST_DIR}/tmp.apps-lib-test_.XXXXXX")" || exit 1
 
 # Užtikrinamas laikino katalogo išvalymas baigus darbą / Ensure cleanup on exit
 trap '[ -n "${TMP_TEST_DIR}" ] && rm -rf "${TMP_TEST_DIR}"' EXIT INT TERM
@@ -109,8 +109,8 @@ run_test() {
 
 printf '\n%s\n' "=================================================="
 _lang_msg \
-  "Pradedami lib/app-lib.sh funkcijų testai..." \
-  "Starting lib/app-lib.sh function tests..."
+  "Pradedami lib/apps-lib.sh funkcijų testai..." \
+  "Starting lib/apps-lib.sh function tests..."
 printf '\n%s\n\n' "=================================================="
 
 # Paruošiami testiniai failai laikiname kataloge

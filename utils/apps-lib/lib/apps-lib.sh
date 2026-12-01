@@ -17,9 +17,9 @@ case "${script_name}" in
 esac
 unset script_name
 
-# Jeigu APP_LIB_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
-# If variable APP_LIB_LOADED exists and is equal to "true", sourcing of file is terminated.
-if [ "${APP_LIB_LOADED}" = "true" ]; then
+# Jeigu APPS_LIB_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
+# If variable APPS_LIB_LOADED exists and is equal to "true", sourcing of file is terminated.
+if [ "${APPS_LIB_LOADED}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
       (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' 'app-lib.sh' >&2 ;;
@@ -30,7 +30,7 @@ if [ "${APP_LIB_LOADED}" = "true" ]; then
   return 0 2>/dev/null || exit 1
 fi
 
-APP_LIB_LOADED="true"
+APPS_LIB_LOADED="true"
 
 # ==============================================================================
 # Funkcija:    check_apps_lib_var
