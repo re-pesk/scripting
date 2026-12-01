@@ -1,36 +1,36 @@
 # shellcheck shell=sh
-# shellcheck disable=2016,2028,2059
+# shellcheck disable=2016,2028,2059,SC2317
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-script_name="${0##*/}"
-case "${script_name}" in
-  (sh-init.sh)
+running_script="$0"
+this_file_name='sh-init.sh'
+case "${running_script##*/}" in
+  ("${this_file_name}")
     case "${LANG%.*}" in
-      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
-      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
+      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
+      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
     esac
     exit 1
     ;;
 esac
-unset script_name
 
-# Jeigu SH_INIT_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
-# If variable SH_INIT_LOADED exists and is equal to "true", sourcing of file is terminated.
-if [ "${SH_INIT_LOADED}" = "true" ]; then
+# Jeigu SH_INIT kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
+# If variable SH_INIT exists and is equal to "true", sourcing of file is terminated.
+if [ "${SH_INIT}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' 'sh-init.sh' >&2 ;;
-      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.\n' 'sh-init.sh' >&2 ;;
+      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
+      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
     esac
   fi
-  # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
 fi
+unset -v this_file_name running_script
 
-SH_INIT_LOADED="true"
+SH_INIT="true"
 
 NL="
 "
