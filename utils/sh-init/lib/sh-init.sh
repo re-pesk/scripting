@@ -1,36 +1,36 @@
 # shellcheck shell=sh
-# shellcheck disable=2016,2028,2059
+# shellcheck disable=SC2016,SC2028,SC2059,SC2086,SC2317
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-script_name="${0##*/}"
-case "${script_name}" in
-  (sh-init.sh)
+running_script="$0"
+this_file_name='sh-init.sh'
+case "${running_script##*/}" in
+  ("${this_file_name}")
     case "${LANG%.*}" in
-      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
-      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
+      (lt_LT) printf 'Klaida! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
+      (*)     printf 'Error! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
     esac
     exit 1
     ;;
 esac
-unset script_name
 
-# Jeigu SH_INIT_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
-# If variable SH_INIT_LOADED exists and is equal to "true", sourcing of file is terminated.
-if [ "${SH_INIT_LOADED}" = "true" ]; then
+# Jeigu SH_INIT kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
+# If variable SH_INIT exists and is equal to "true", sourcing of file is terminated.
+if [ "${SH_INIT}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' 'sh-init.sh' >&2 ;;
-      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.\n' 'sh-init.sh' >&2 ;;
+      (lt_LT) printf 'Saugiklis! failas `%s` jau įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
+      (*)     printf 'Safeguard! file `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
     esac
   fi
-  # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
 fi
+unset -v this_file_name running_script
 
-SH_INIT_LOADED="true"
+SH_INIT="true"
 
 NL="
 "
@@ -65,26 +65,32 @@ lang_msg() (
   : "${lang_code:=en_US}"
 
   if [ $# -lt 1 ]; then
+    case "${lang_code}" in
+      ( lt_LT ) printf '%s\n\n' 'Klaida! Funkcijai `lang_msg` trūksta argumentų!
+Naudojimas: lang_msg (--lang=|-lang=|-l=)=<kalbos kodas> <pranešimas> [pranešimas2...] [-- kintamasis [kintamasis2...]]' >&2 ;;
+      ( * )     printf '%s\n\n' 'Error! Function `lang_msg` is missing arguments!
+Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [-- variable [variable2...]]' >&2 ;;
+    esac
     return 1
   fi
 
   # 2. Surenkame pranešimų argumentus iki skirtuko '--'
   # 2. Collect message arguments until the '--' delimiter
-  msg_text="${NL}$(printf '%s\n' "$@")${NL}"
+  messages="${NL}$(printf '%s\n' "$@")${NL}"
   has_values="false"
   values=""
 
-  case "${msg_text}" in
+  case "${messages}" in
     (*"${NL}--${NL}"*)
       has_values="true"
-      values="${msg_text#*"${NL}--${NL}"}"
-      msg_text="${msg_text%%"${NL}--${NL}"*}${NL}"
+      values="${messages#*"${NL}--${NL}"}"
+      messages="${messages%%"${NL}--${NL}"*}${NL}"
       ;;
   esac
 
   # 3. Atsarginių kalbų paieška: <lang_code>= -> en_US= -> *=
   # 3. Fallback resolution: <lang_code>= -> en_US= -> *=
-  case "${msg_text}" in
+  case "${messages}" in
     ( *"${NL}${lang_code}="* )
       ;;
     ( *"${NL}en_US="* )
@@ -98,38 +104,33 @@ lang_msg() (
       ;;
   esac
 
-  msg_text="${msg_text#*"${NL}${lang_code}="}"
-  fmt="${msg_text%%"${NL}"*}"
+  messages="${messages#*"${NL}${lang_code}="}"
+  pattern="${messages%%"${NL}"*}"
 
   # 4. Jei buvo skirtukas '--', išvalome argumentus ir įkeliame reikšmes po '--'
   # 4. If '--' delimiter was present, clear args and load values after '--'
-  if [ "${has_values}" = "true" ]; then
-    set --
-    if [ -n "${values}" ]; then
-      values="${values%"${NL}"}"
-      set -f
-      IFS="${NL}"
-      # shellcheck disable=SC2086
-      set -- ${values}
-      unset IFS
-      set +f
-    fi
-  else
-    set --
+  set --
+  if [ "${has_values}" = "true" ] && [ -n "${values}" ]; then
+    values="${values%"${NL}"}"
+    set -f
+    IFS="${NL}"
+    set -- ${values}
+    unset IFS
+    set +f
   fi
 
   # 5. Jei liko argumentų po '--', užpildome printf šabloną
   # 5. If arguments remain after '--', format the printf template
   if [ $# -gt 0 ]; then
     # shellcheck disable=SC2059
-    printf "${fmt}\n" "$@" | {
+    printf "${pattern}\n" "$@" | {
       IFS= read -r pirma_eilute
       printf "%s\n" "${pirma_eilute}"
     }
     return 0
   fi
 
-  printf '%s\n' "${fmt}"
+  printf '%s\n' "${pattern}"
 )
 
 # ===============================================================================
@@ -193,6 +194,7 @@ function_exist() {
         ;;
     esac
   done
+
   if [ "${failed}" -gt 0 ] && [ -n "${func_list}" ]; then
     printf "${pattern}\n" "${func_list}" >&2
     return 1

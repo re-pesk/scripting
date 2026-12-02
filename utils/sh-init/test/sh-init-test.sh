@@ -98,13 +98,13 @@ case "${out}" in
 esac
 
 printf '\n=== %s ===\n\n' \
-  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT_LOADED) testai" "2. Library Sourcing & Guard (SH_INIT_LOADED) Tests")"
+  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT) testai" "2. Library Sourcing & Guard (SH_INIT) Tests")"
 
 . "${TESTED_LIB}"
 
 assert_equal \
-  "$(_lang_msg "SH_INIT_LOADED kintamasis nustatytas į true" "SH_INIT_LOADED variable is set to true")" \
-  "true" "${SH_INIT_LOADED}"
+  "$(_lang_msg "SH_INIT kintamasis nustatytas į true" "SH_INIT variable is set to true")" \
+  "true" "${SH_INIT}"
 
 out=$(DEBUG=1 LANG="lt_LT.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
