@@ -10,8 +10,8 @@ this_file_name='sh-init.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
     case "${LANG%.*}" in
-      (lt_LT) printf 'Klaida! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
-      (*)     printf 'Error! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
+      (lt_LT) printf 'KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
+      (*)     printf 'ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
     esac
     exit 1
     ;;
@@ -22,8 +22,8 @@ esac
 if [ "${SH_INIT}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis! failas `%s` jau įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
-      (*)     printf 'Safeguard! file `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
+      (lt_LT) printf 'Saugiklis! Failas `%s` jau įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
+      (*)     printf 'Safeguard! File `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
     esac
   fi
   return 0 2>/dev/null || exit 1
@@ -66,12 +66,12 @@ lang_msg() (
 
   if [ $# -lt 1 ]; then
     case "${lang_code}" in
-      ( lt_LT ) printf '%s\n\n' 'Klaida! Funkcijai `lang_msg` trūksta argumentų!
+      ( lt_LT ) printf '%s\n\n' 'KLAIDA! Funkcijai `lang_msg` trūksta argumentų!
 Naudojimas: lang_msg (--lang=|-lang=|-l=)=<kalbos kodas> <pranešimas> [pranešimas2...] [-- kintamasis [kintamasis2...]]' >&2 ;;
-      ( * )     printf '%s\n\n' 'Error! Function `lang_msg` is missing arguments!
+      ( * )     printf '%s\n\n' 'ERROR! Function `lang_msg` is missing arguments!
 Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [-- variable [variable2...]]' >&2 ;;
     esac
-    return 1
+    return 2
   fi
 
   # 2. Surenkame pranešimų argumentus iki skirtuko '--'
@@ -100,7 +100,7 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
       lang_code="*"
       ;;
     ( * )
-      return 1
+      return 2
       ;;
   esac
 
@@ -143,7 +143,7 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
 #              $1 - Bibliotekos ar failo, kuris mėgina perrašyti funkciją, pavadinimas
 #              $2 - Tikrinamos funkcijos pavadinimas
 #
-# Grąžinamos reikšmės:
+# Grąžinamas išėjimo kodas:
 #              0 - Funkcija neegzistuoja (saugu deklaruoti)
 #              1 - Funkcija jau egzistuoja (įvyks perrašymas)
 #
@@ -155,7 +155,7 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
 #              $1 - Name of the library or source file attempting to define the function
 #              $2 - Name of the function to check
 #
-# Returns:
+# Returns exit code:
 #              0 - Function does not exist (safe to define)
 #              1 - Function already exists (will be overwritten)
 # ===============================================================================
@@ -169,8 +169,8 @@ function_exist() {
       # Extract the path after the '=' character.
       lib_file_path="${1#*=}"
       pattern="$(lang_msg \
-        "lt_LT=ĮSPĖJIMAS: biblioteka '%s' mėgina perrašyti funkcijas %s" \
-        "en_US=WARNING: library '%s' attempts to overwrite functions %s" \
+        "lt_LT=ĮSPĖJIMAS! Biblioteka '%s' mėgina perrašyti šias funkcijas: %s" \
+        "en_US=WARNING! Library '%s' attempts to overwrite this functions: %s" \
         -- "${lib_file_path}" "%s")"
       # Pirmasis argumentas pašalinamas iš parametrų sąrašo.
       # Remove the first argument from the positional parameters list.
@@ -178,8 +178,8 @@ function_exist() {
       ;;
     ( * )
       pattern="$(lang_msg \
-        "lt_LT=ĮSPĖJIMAS: funkcijos %s jau egistuoja!" \
-        "en_US=WARNING: functions %s already exists!" )"
+        "lt_LT=ĮSPĖJIMAS! Egzistuojančios funkcijos: %s!" \
+        "en_US=WARNING! The existing functions: %s!" )"
       ;;
   esac
 
@@ -187,8 +187,11 @@ function_exist() {
   func_list=""
 
   for func_name in "$@"; do
-    case "$(LC_ALL=C type "${func_name}" 2>/dev/null)" in
-      ( *"shell function"* )
+    IFS= read -r first_line <<STR
+$(LC_ALL=C type "${func_name}" 2>/dev/null)
+STR
+    case "${first_line}" in
+      ( "${func_name}"*"function" )
         func_list="${func_list}${func_list:+", "}'${func_name}'"
         failed=$((failed + 1))
         ;;
@@ -237,8 +240,8 @@ file_exist() {
     if [ ! -r "${base_dir}${file}" ]; then
       # Išvedamas lokalizuotas klaidos pranešimas į stderr.
       # Output a localized error message to stderr.
-      lang_msg "lt_LT=Klaida: Failas '%s' nerastas arba neperskaitomas!" \
-        "*=Error: File '%s' not found or not readable!" \
+      lang_msg "lt_LT=KLAIDA! Failas '%s' nerastas arba neperskaitomas!" \
+        "*=ERROR! File '%s' not found or not readable!" \
         -- "${base_dir}${file}" >&2
       # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
       # Exit the script with error code 1.
@@ -248,33 +251,43 @@ file_exist() {
 }
 
 # =====================================================================================
-# Funkcija / Function: is_script_sourced
-# Aprašymas:           Saugiklio funkcija, skirta užtikrinti, kad scenarijaus failas 
-#                      bus naudojamas tik kaip biblioteka.
-#                      Jeigu failas vykdomas tiesiogiai,
-#                      $0 saugomas scenarijaus pavadinimas atitiks pateiktą pavadinimą.
-# Description:         Guard function to ensure the script file
-#                      is ONLY used as a sourced library.
-#                      If executed directly,
-#                      $0 will contain the script name, matching guard.
-# Naudojimas / Usage:  is_script_sourced "$0" 'sh-init.sh' || return $? 2>/dev/null || exit $?
+# Funkcija / Function:
+#               is_script_sourced
+# Aprašymas:    
+#               Saugiklio funkcija, skirta užtikrinti, kad scenarijaus failas 
+#               bus naudojamas tik kaip biblioteka. Jeigu failas vykdomas tiesiogiai,
+#               $0 saugomas scenarijaus pavadinimas atitiks pateiktą pavadinimą.
+# Grąžinamas išėjimo kodas:
+#               0 - failas įterptas per `.` arba `source` komandas
+#               1 - failas vykdomas tiesiogiai
+#               2 - klaida funkcijoje - nepakankamas argumentų skaičius
+# Description:  
+#               Guard function to ensure the script file is ONLY used as 
+#               a sourced library. If executed directly,
+#               $0 will contain the script name, matching guard.
+# Return exit code:
+#               0 - file included with `.` or `source` command
+#               1 - file executed directly
+#               2 - function error - missing arguments
+# Naudojimas / Usage:  
+#               is_script_sourced "$0" 'sh-init.sh' || return $? 2>/dev/null || exit $?
 # =====================================================================================
 is_script_sourced()(
   if [ "$#" -lt 2 ]; then
     case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'Klaida: funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s\n' "$#" >&2 ;;
-      (*)     printf 'Error: Function `is_script_sourced` requires 2 arguments, provided: %s\n' "$#" >&2 ;;
+      (lt_LT) printf 'KLAIDA! Funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s\n' "$#" >&2 ;;
+      (*)     printf 'ERROR! Function `is_script_sourced` requires 2 arguments, provided: %s\n' "$#" >&2 ;;
     esac
-    return 1
+    return 2
   fi
 
   script_name="$1"
   name_to_check="$2"
   if [ "${script_name##*/}" = "${name_to_check}" ]; then
     case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
-      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
+      (lt_LT) printf 'KLAIDA! Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
+      (*)     printf 'ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
     esac
-    return 2
+    return 1
   fi
 )
