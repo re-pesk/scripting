@@ -33,8 +33,8 @@ TESTED_LIB="${PROJECT_LIB_DIR}/apps-helpers.sh"
 if [ ! -f "${TESTED_LIB}" ]; then
   # shellcheck disable=SC2059
   printf "$(_lang_msg \
-    "Klaida: Testuojamas failas '%s' nerastas!\n" \
-    "Error: Test file '%s' not found!\n")" "${TESTED_LIB}" >&2
+    "KLAIDA! Testuojamas failas '%s' nerastas!\n" \
+    "ERROR! Test file '%s' not found!\n")" "${TESTED_LIB}" >&2
   exit 1
 fi
 
@@ -130,7 +130,7 @@ test_1_1() {
 run_test "$(_lang_msg \
   "check_apps_lib_var: APPS_LIB nenustatytas (EN)" \
   "check_apps_lib_var: APPS_LIB unset (EN)")" \
-  1 "Error: Environment variable APPS_LIB is not set!" test_1_1
+  1 "ERROR! Environment variable APPS_LIB is not set!" test_1_1
 
 # Testas 1.2: APPS_LIB nenustatytas (lietuvių k.)
 test_1_2() {
@@ -140,7 +140,7 @@ test_1_2() {
 run_test "$(_lang_msg \
   "check_apps_lib_var: APPS_LIB tuščias (LT)" \
   "check_apps_lib_var: APPS_LIB empty (LT)")" \
-  1 "Klaida: Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
+  1 "KLAIDA! Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
 
 # Testas 1.3: APPS_LIB nurodo neegzistuojantį katalogą (anglų k.)
 test_1_3() {
@@ -184,7 +184,7 @@ test_2_1() {
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (EN)" \
   "check_lib: No arguments provided (EN)")" \
-  1 "Error:" test_2_1
+  2 "ERROR!" test_2_1
 
 # Testas 2.2: Nepateiktas nė vienas argumentas (lietuvių k.)
 test_2_2() {
@@ -194,7 +194,7 @@ test_2_2() {
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (LT)" \
   "check_lib: No arguments provided (LT)")" \
-  1 "Klaida: Nepateiktas nė vienas bibliotekos pavadinimas!" test_2_2
+  2 "KLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!" test_2_2
 
 # Testas 2.3: Vienas failas egzistuoja
 test_2_3() {
