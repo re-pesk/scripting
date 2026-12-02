@@ -42,11 +42,14 @@ if [ ! -r "${APPS_PRELOAD_CONF}" ]; then
   return 0 2>/dev/null || exit 1
 fi
 
-while IFS= read -r line || [[ -n "${line}" ]]; do
-  [[ -z "${line}" || "${line}" =~ ^# ]] && continue
+while IFS= read -r line || [ -n "${line}" ]; do
+  case "$line" in
+    ( "" | "#"* ) continue ;;
+    (*) ;;
+  esac
   lib_path="${APPS_LIB}/${line}"
   
-  if [[ ! -r "${lib_path}" ]]; then
+  if [ ! -r "${lib_path}" ]; then
     case "${LANG%.*}" in
       ( lt_LT ) echo "Klaida! Failo '${lib_path}' nėra arba jis neperskaitomas!";;
       ( * )     echo "Error! File '${lib_path}' does not exist or is not readable!"
