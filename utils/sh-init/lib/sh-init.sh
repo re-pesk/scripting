@@ -22,8 +22,8 @@ esac
 if [ "${SH_INIT}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis! Failas `%s` jau įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
-      (*)     printf 'Safeguard! File `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
+      (lt_LT) printf 'Saugiklis! Failas `%s` jau įkeltas. Įkėlimas nutrauktas.\n' "${this_file_name}" >&2 ;;
+      (*)     printf 'Safeguard! File `%s` has already been loaded. The loading was terminated.\n' "${this_file_name}" >&2 ;;
     esac
   fi
   return 0 2>/dev/null || exit 1
