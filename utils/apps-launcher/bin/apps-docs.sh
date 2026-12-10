@@ -1,5 +1,10 @@
 #!/usr/bin/env -S bash
 
+# md_viewer="glow"
+# md_viewer_args="-p"
+md_viewer="inlyne"
+md_viewer_args="view"
+
 HELP_MESSAGE="$(
     cat <<EOF
 Usage:
@@ -110,12 +115,16 @@ case "$MODE" in
     ;;
   (md)
     # Markdown režimas
-    if [ -n "$MD_FILE" ]; then
-      command -v glow >/dev/null 2>&1 && exec glow -p "$MD_FILE" || exec less "$MD_FILE"
-    else
-      echo "Klaida: 'md' dokumentacija paketui '$TARGET' nerasta." >&2
+    if [ -z "${MD_FILE}" ]; then
+      echo "KLAIDA: 'md' dokumentacija paketui '${TARGET}' nerasta." >&2
       exit 1
     fi
+    if ! command -v "${md_viewer}" >/dev/null 2>&1; then 
+      exec less "${MD_FILE}"
+      exit $?
+    fi
+    exec "${md_viewer}" ${md_viewer_args} "${MD_FILE}"
+      exit $?
     ;;
   (*)
     # Informacinis režimas (kai MODE tuščias)
