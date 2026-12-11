@@ -1,6 +1,7 @@
 [\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
 
-*[Lithuanian](readme.lt.md)*
+* *[Home](readme.md)*
+* *[Lithuanian](readme.lt.md)*
 
 # apps-launcher
 
@@ -161,7 +162,7 @@ printf "${insert}${TO_BASHRC}" >> "${HOME}/.bashrc"
 echo "Multi-line text with a leading blank line added to ${HOME}/.bashrc"
 ```
 
-Before using, install [glow](../../install/misc/glow/glow_install.md).
+Before using, install [inlyne](https://github.com/Inlyne-Project/inlyne).
 
 ## Usage
 

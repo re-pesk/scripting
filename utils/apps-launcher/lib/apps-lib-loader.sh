@@ -11,8 +11,8 @@ this_file_name='apps-lib-loader.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
     case "${LANG%.*}" in
-      (lt_LT) printf 'Klaida: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
-      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
+      (lt_LT) printf 'KLAIDA: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
+      (*)     printf 'ERROR: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
     esac
     exit 1
     ;;
@@ -23,8 +23,8 @@ esac
 if [ "${APPS_LIB_LOADER}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.\n' "${this_file_name}" >&2 ;;
-      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.\n' "${this_file_name}" >&2 ;;
+      (lt_LT) printf 'Saugiklis: failas `%s` jau įkeltas. Įkėlimas nutrauktas.\n' "${this_file_name}" >&2 ;;
+      (*)     printf 'Safeguard: file `%s` has already been loaded. The loading was terminated.\n' "${this_file_name}" >&2 ;;
     esac
   fi
   # shellcheck disable=SC2317
@@ -36,8 +36,8 @@ APPS_LIB_LOADER="true"
 
 if [ ! -r "${APPS_PRELOAD_CONF}" ]; then
   case "${LANG%.*}" in
-    ( lt_LT ) echo "Klaida! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!";;
-    ( * )     echo "Error! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!"
+    ( lt_LT ) echo "KLAIDA! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!";;
+    ( * )     echo "ERROR! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!"
   esac
   return 0 2>/dev/null || exit 1
 fi
@@ -51,8 +51,8 @@ while IFS= read -r line || [ -n "${line}" ]; do
   
   if [ ! -r "${lib_path}" ]; then
     case "${LANG%.*}" in
-      ( lt_LT ) echo "Klaida! Failo '${lib_path}' nėra arba jis neperskaitomas!";;
-      ( * )     echo "Error! File '${lib_path}' does not exist or is not readable!"
+      ( lt_LT ) echo "KLAIDA! Failo '${lib_path}' nėra arba jis neperskaitomas!";;
+      ( * )     echo "ERROR! File '${lib_path}' does not exist or is not readable!"
     esac
   fi
   . "${lib_path}"
