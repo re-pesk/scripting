@@ -6,8 +6,8 @@
 # Internal helper function for test runner localization
 _lang_msg() {
   case "${LANG%.*}" in
-    (lt_LT) echo -e "$1" ;;
-    (*)     echo -e "$2" ;;
+    (lt_LT) printf '%s\n' "$1" ;;
+    (*)     printf '%s\n' "$2" ;;
   esac
 }
 
