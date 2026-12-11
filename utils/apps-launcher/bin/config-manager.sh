@@ -1,13 +1,15 @@
 #!/usr/bin/env -S bash
 
-# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui (veikia dar prieš įkeliant sh-init.sh)
-# Internal helper function for test runner localization (works before sh-init.sh is sourced)
-_lang_msg() {
-  case "${LANG%.*}" in
-    (lt_LT) echo -e "$1" ;;
-    (*)     echo -e "$2" ;;
-  esac
-}
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
+# Internal helper function for test runner localization
+if ! declare -f _lang_msg > /dev/null; then
+  _lang_msg() {
+    case "${LANG%.*}" in
+      (lt_LT) echo -e "$1" ;;
+      (*)     echo -e "$2" ;;
+    esac
+  }
+fi
 
 # Gauti simbolinės nuorodos, naudotos šiam scenarijui iškviesti, pavadinimą
 # Get the symlink name used to invoke this script

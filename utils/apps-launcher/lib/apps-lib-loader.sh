@@ -2,6 +2,15 @@
 # shellcheck source=/dev/null
 # shellcheck disable=SC2016,SC2317
 
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
+# Internal helper function for test runner localization
+_lang_msg() {
+  case "${LANG%.*}" in
+    (lt_LT) echo -e "$1" ;;
+    (*)     echo -e "$2" ;;
+  esac
+}
+
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
@@ -10,10 +19,8 @@ running_script="$0"
 this_file_name='apps-lib-loader.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
-    case "${LANG%.*}" in
-      (lt_LT) printf 'KLAIDA: Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
-      (*)     printf 'ERROR: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
-    esac
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}" \
+              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}" >&2
     exit 1
     ;;
 esac
@@ -22,10 +29,8 @@ esac
 # If variable APPS_LIB_LOADER exists and is equal to "true", sourcing of file is terminated.
 if [ "${APPS_LIB_LOADER}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis: failas `%s` jau įkeltas. Įkėlimas nutrauktas.\n' "${this_file_name}" >&2 ;;
-      (*)     printf 'Safeguard: file `%s` has already been loaded. The loading was terminated.\n' "${this_file_name}" >&2 ;;
-    esac
+    _lang_msg "Saugiklis: failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas." \
+              "Safeguard: file '${this_file_name}' has already been loaded. The loading was terminated." >&2
   fi
   # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
@@ -35,10 +40,8 @@ unset -v this_file_name running_script
 APPS_LIB_LOADER="true"
 
 if [ ! -r "${APPS_PRELOAD_CONF}" ]; then
-  case "${LANG%.*}" in
-    ( lt_LT ) echo "KLAIDA! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!";;
-    ( * )     echo "ERROR! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!"
-  esac
+  _lang_msg "KLAIDA! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!" \
+            "ERROR! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!" >&2
   return 0 2>/dev/null || exit 1
 fi
 
@@ -50,10 +53,8 @@ while IFS= read -r line || [ -n "${line}" ]; do
   lib_path="${APPS_LIB}/${line}"
   
   if [ ! -r "${lib_path}" ]; then
-    case "${LANG%.*}" in
-      ( lt_LT ) echo "KLAIDA! Failo '${lib_path}' nėra arba jis neperskaitomas!";;
-      ( * )     echo "ERROR! File '${lib_path}' does not exist or is not readable!"
-    esac
+    _lang_msg "KLAIDA! Failo '${lib_path}' nėra arba jis neperskaitomas!" \
+              "ERROR! File '${lib_path}' does not exist or is not readable!" >&2
   fi
   . "${lib_path}"
 done < "${APPS_PRELOAD_CONF}"
