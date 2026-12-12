@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+# shellcheck shell=sh
 # shellcheck source=/dev/null
 # shellcheck disable=SC2016,SC2317
 
@@ -6,8 +6,8 @@
 # Internal helper function for test runner localization
 _lang_msg() {
   case "${LANG%.*}" in
-    (lt_LT) printf '%s\n' "$1" ;;
-    (*)     printf '%s\n' "$2" ;;
+    (lt_LT) printf '%b' "$1" ;;
+    (*)     printf '%b' "$2" ;;
   esac
 }
 
@@ -19,8 +19,8 @@ running_script="$0"
 this_file_name='apps-lib-loader.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}" \
-              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}" >&2
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
+              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
     exit 1
     ;;
 esac
@@ -29,8 +29,8 @@ esac
 # If variable APPS_LIB_LOADER exists and is equal to "true", sourcing of file is terminated.
 if [ "${APPS_LIB_LOADER}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis: failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas." \
-              "Safeguard: file '${this_file_name}' has already been loaded. The loading was terminated." >&2
+    _lang_msg "Saugiklis: failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas.\n" \
+              "Safeguard: file '${this_file_name}' has already been loaded. The loading was terminated.\n" >&2
   fi
   # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
@@ -40,8 +40,8 @@ unset -v this_file_name running_script
 APPS_LIB_LOADER="true"
 
 if [ ! -r "${APPS_PRELOAD_CONF}" ]; then
-  _lang_msg "KLAIDA! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!" \
-            "ERROR! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!" >&2
+  _lang_msg "KLAIDA! Failo '${APPS_PRELOAD_CONF}' nėra arba jis neperskaitomas!\n" \
+            "ERROR! File '${APPS_PRELOAD_CONF}' does not exist or is not readable!\n" >&2
   return 0 2>/dev/null || exit 1
 fi
 
@@ -53,8 +53,8 @@ while IFS= read -r line || [ -n "${line}" ]; do
   lib_path="${APPS_LIB}/${line}"
   
   if [ ! -r "${lib_path}" ]; then
-    _lang_msg "KLAIDA! Failo '${lib_path}' nėra arba jis neperskaitomas!" \
-              "ERROR! File '${lib_path}' does not exist or is not readable!" >&2
+    _lang_msg "KLAIDA! Failo '${lib_path}' nėra arba jis neperskaitomas!\n" \
+              "ERROR! File '${lib_path}' does not exist or is not readable!\n" >&2
   fi
   . "${lib_path}"
 done < "${APPS_PRELOAD_CONF}"
