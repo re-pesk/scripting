@@ -1,15 +1,21 @@
 #!/usr/bin/env -S sh
 # shellcheck shell=sh
-# shellcheck disable=1090 
+
+DEBUG=1
 
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui (veikia dar prieš įkeliant sh-init.sh)
 # Internal helper function for test runner localization (works before sh-init.sh is sourced)
-_lang_msg() {
-  case "${LANG%.*}" in
-    (lt_LT) printf '%s' "$1" ;;
-    (*)     printf '%s' "$2" ;;
-  esac
-}
+case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+  (*function*) ;;
+  (*)
+    _lang_msg() {
+      case "${LANG%.*}" in
+        (lt_LT) printf '%b' "$1" ;;
+        (*)     printf '%b' "$2" ;;
+      esac
+    }
+    ;;
+esac
 
 # Nustatome testų ir bibliotekų katalogus
 # Determine test and library directories
@@ -100,10 +106,15 @@ esac
 printf '\n=== %s ===\n\n' \
   "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT) testai" "2. Library Sourcing & Guard (SH_INIT) Tests")"
 
+SH_INIT=""
+assert_equal \
+  "$(_lang_msg "SH_INIT kintamasis nelygus 'true'" "SH_INIT variable is not set to 'true'")" \
+  "" "${SH_INIT}"
+
 . "${TESTED_LIB}"
 
 assert_equal \
-  "$(_lang_msg "SH_INIT kintamasis nustatytas į true" "SH_INIT variable is set to true")" \
+  "$(_lang_msg "SH_INIT kintamasis nustatytas į 'true'" "SH_INIT variable is set to 'true'")" \
   "true" "${SH_INIT}"
 
 out=$(DEBUG=1 LANG="lt_LT.UTF-8" . "${TESTED_LIB}" 2>&1)
@@ -113,7 +124,7 @@ assert_status \
   0 "${exit_code}"
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (lt_LT)" "Re-sourcing DEBUG message (lt_LT)")" \
-  "Saugiklis! Failas \`sh-init.sh\` jau įkeltas. Ciklas nutrauktas." "${out}"
+  "Saugiklis! Failas 'sh-init.sh' jau įkeltas. Įkėlimas nutrauktas." "${out}"
 
 out=$(DEBUG=1 LANG="en_US.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
@@ -122,7 +133,7 @@ assert_status \
   0 "${exit_code}"
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (en_US)" "Re-sourcing DEBUG message (en_US)")" \
-  "Safeguard! File \`sh-init.sh\` has already been loaded. The cycle was terminated." "${out}"
+  "Safeguard! File 'sh-init.sh' has already been loaded. The loading was terminated." "${out}"
 
 printf '\n=== %s ===\n\n' \
   "$(_lang_msg "3. Funkcijos 'lang_msg' testai" "3. 'lang_msg' Function Tests")"
@@ -281,8 +292,30 @@ unset -f dummy_test_fn
 printf '\n=== %s ===\n\n' \
   "$(_lang_msg "5. Funkcijos 'file_exist' testai" "5. 'file_exist' Function Tests")"
 
-# 5.1 Egzistuojantys failai (pilnas kelias ir su --dir=, -dir=, -d=)
-# 5.1 Existing files (full path and with --dir=, -dir=, -d=)
+
+# 5.1 Trūkstama argumentų
+# 5.1 Missing arguments
+ 
+out=$(LANG="lt_LT" file_exist 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina kodą 2 (LANG=lt_LT)" "file_exist: missing arguments return exit code 2 (LANG=lt_LT)")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina klaidos pranešimą (LANG=lt_LT)" "file_exist: missing arguments produce error message (LANG=lt_LT)")" \
+  "KLAIDA! Funkcija file_exist reikalauja bent 1 pozicinio argumento, pateikta: 0" "${out}"
+
+out=$(LANG=C file_exist 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina kodą 2 (LANG=C)" "file_exist: missing arguments return exit code 2 (LANG=C)")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina klaidos pranešimą (LANG=C)" "file_exist: missing arguments produce error message (LANG=C)")" \
+  "ERROR! The function file_exist requires at least 1 positional argument, provided: 0" "${out}"
+
+# 5.2 Egzistuojantys failai (pilnas kelias ir su --dir=, -dir=, -d=)
+# 5.2 Existing files (full path and with --dir=, -dir=, -d=)
 out=$(file_exist "${TESTED_LIB}" "$0" 2>&1)
 exit_code=$?
 assert_status \
@@ -310,8 +343,8 @@ assert_status \
   "$(_lang_msg "file_exist: -d= su esamu failu grąžina kodą 0" "file_exist: -d= with existing file returns exit code 0")" \
   0 "${exit_code}"
 
-# 5.2 Neegzistuojantys failai (vykdoma subshell'e, nes file_exist iškviečia exit 1)
-# 5.2 Non-existent files (executed in subshell because file_exist calls exit 1)
+# 5.3 Neegzistuojantys failai (vykdoma subshell'e, nes file_exist iškviečia exit 1)
+# 5.3 Non-existent files (executed in subshell because file_exist calls exit 1)
 out=$(LANG="lt_LT.UTF-8" file_exist "/neegzistuojantis/failas.sh" 2>&1)
 exit_code=$?
 assert_status \

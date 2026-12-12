@@ -1,5 +1,18 @@
 # shellcheck shell=sh
-# shellcheck disable=SC2016,SC2028,SC2059,SC2086,SC2317
+
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
+# Internal helper function for test runner localization
+case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+  (*function*) ;;
+  (*)
+    _lang_msg() {
+      case "${LANG%.*}" in
+        (lt_LT) printf '%b' "$1" ;;
+        (*)     printf '%b' "$2" ;;
+      esac
+    }
+    ;;
+esac
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
@@ -9,10 +22,8 @@ running_script="$0"
 this_file_name='sh-init.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
-    case "${LANG%.*}" in
-      (lt_LT) printf 'KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${running_script}" >&2 ;;
-      (*)     printf 'ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${running_script}" >&2 ;;
-    esac
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
+              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
     exit 1
     ;;
 esac
@@ -21,10 +32,8 @@ esac
 # If variable SH_INIT exists and is equal to "true", sourcing of file is terminated.
 if [ "${SH_INIT}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    case "${LANG%.*}" in
-      (lt_LT) printf 'Saugiklis! Failas `%s` jau įkeltas. Įkėlimas nutrauktas.\n' "${this_file_name}" >&2 ;;
-      (*)     printf 'Safeguard! File `%s` has already been loaded. The loading was terminated.\n' "${this_file_name}" >&2 ;;
-    esac
+    _lang_msg "Saugiklis! Failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas.\n" \
+              "Safeguard! File '${this_file_name}' has already been loaded. The loading was terminated.\n" >&2
   fi
   return 0 2>/dev/null || exit 1
 fi
@@ -65,12 +74,11 @@ lang_msg() (
   : "${lang_code:=en_US}"
 
   if [ $# -lt 1 ]; then
-    case "${lang_code}" in
-      ( lt_LT ) printf '%s\n\n' 'KLAIDA! Funkcijai `lang_msg` trūksta argumentų!
-Naudojimas: lang_msg (--lang=|-lang=|-l=)=<kalbos kodas> <pranešimas> [pranešimas2...] [-- kintamasis [kintamasis2...]]' >&2 ;;
-      ( * )     printf '%s\n\n' 'ERROR! Function `lang_msg` is missing arguments!
-Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [-- variable [variable2...]]' >&2 ;;
-    esac
+    _lang_msg \
+    "KLAIDA! Funkcijai 'lang_msg' trūksta argumentų!
+Naudojimas: lang_msg (--lang=|-lang=|-l=)=<kalbos kodas> <pranešimas> [pranešimas2...] [-- kintamasis [kintamasis2...]]\n\n" \
+    "ERROR! Function 'lang_msg' is missing arguments!
+Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [-- variable [variable2...]]\n\n" >&2
     return 2
   fi
 
@@ -232,6 +240,13 @@ file_exist() {
     ( * ) ;;
   esac
 
+  if [ "$#" -lt 1 ]; then
+    lang_msg  'lt_LT=KLAIDA! Funkcija '%s' reikalauja bent 1 pozicinio argumento, pateikta: %s' \
+              '*=ERROR! The function '%s' requires at least 1 positional argument, provided: %s' \
+              -- 'file_exist' "$#" >&2
+    return 2
+  fi
+
   # Ciklas per visus likusius argumentus (failų pavadinimus).
   # Loop through all remaining arguments (filenames).
   for file in "$@"; do
@@ -240,9 +255,9 @@ file_exist() {
     if [ ! -r "${base_dir}${file}" ]; then
       # Išvedamas lokalizuotas klaidos pranešimas į stderr.
       # Output a localized error message to stderr.
-      lang_msg "lt_LT=KLAIDA! Failas '%s' nerastas arba neperskaitomas!" \
-        "*=ERROR! File '%s' not found or not readable!" \
-        -- "${base_dir}${file}" >&2
+      lang_msg  "lt_LT=KLAIDA! Failas '%s' nerastas arba neperskaitomas!" \
+                "*=ERROR! File '%s' not found or not readable!" \
+                -- "${base_dir}${file}" >&2
       # Nutraukiamas scenarijaus darbas su klaidos kodu 1.
       # Exit the script with error code 1.
       return 1
@@ -274,20 +289,18 @@ file_exist() {
 # =====================================================================================
 is_script_sourced()(
   if [ "$#" -lt 2 ]; then
-    case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'KLAIDA! Funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s\n' "$#" >&2 ;;
-      (*)     printf 'ERROR! Function `is_script_sourced` requires 2 arguments, provided: %s\n' "$#" >&2 ;;
-    esac
+    lang_msg  'lt_LT=KLAIDA! Funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s' \
+              '*=ERROR! Function `is_script_sourced` requires 2 arguments, provided: %s' \
+              -- "$#" >&2
     return 2
   fi
 
   script_name="$1"
   name_to_check="$2"
   if [ "${script_name##*/}" = "${name_to_check}" ]; then
-    case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'KLAIDA! Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
-      (*)     printf 'ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
-    esac
+    lang_msg  'lt_LT=KLAIDA! Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s' \
+              '*=ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s' \
+              -- "${script_name}" >&2
     return 1
   fi
 )
