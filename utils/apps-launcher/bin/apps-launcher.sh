@@ -5,8 +5,8 @@
 if ! declare -f _lang_msg > /dev/null; then
   _lang_msg() {
     case "${LANG%.*}" in
-      (lt_LT) printf '%s\n' "$1" ;;
-      (*)     printf '%s\n' "$2" ;;
+      (lt_LT) printf '%b' "$1" ;;
+      (*)     printf '%b' "$2" ;;
     esac
   }
 fi
@@ -20,8 +20,8 @@ CONFIG_FILE="${APPS_HOME}/.apps_paths.conf"
 
 # Check if the configuration file exists
 if [ ! -f "${CONFIG_FILE}" ]; then
-  _lang_msg "KLAIDA! Konfiguracijos failo ${CONFIG_FILE} rasti nepavyko." \
-            "ERROR! Configuration file ${CONFIG_FILE} not found." >&2
+  _lang_msg "KLAIDA! Konfiguracijos failo ${CONFIG_FILE} rasti nepavyko.\n" \
+            "ERROR! Configuration file ${CONFIG_FILE} not found.\n" >&2
   exit 1
 fi
 
@@ -31,8 +31,8 @@ CONF_LINE=$(grep "^${CALLED_AS}=" "${CONFIG_FILE}" | cut -d'=' -f2)
 
 # Check if the command mapping exists in the configuration file
 if [ -z "${CONF_LINE}" ]; then
-  _lang_msg "KLAIDA! Komandos '${CALLED_AS}' įrašo ${CONFIG_FILE} faile nėra." \
-            "ERROR! Command '${CALLED_AS}' record is not exist in ${CONFIG_FILE}." >&2
+  _lang_msg "KLAIDA! Komandos '${CALLED_AS}' įrašo ${CONFIG_FILE} faile nėra.\n" \
+            "ERROR! Command '${CALLED_AS}' record is not exist in ${CONFIG_FILE}.\n" >&2
   exit 1
 fi
 
@@ -60,8 +60,8 @@ fi
 # Verify that the target executable exists and has execution permissions
 REAL_EXE="${APP_DIR}/${EXE_NAME}"
 if [ ! -x "${REAL_EXE}" ]; then
-  _lang_msg "KLAIDA! Failas ${REAL_EXE} neegzistuoja arba nėra vykdomasis." \
-            "ERROR! File ${REAL_EXE} does not exist or is not executable." >&2
+  _lang_msg "KLAIDA! Failas ${REAL_EXE} neegzistuoja arba nėra vykdomasis.\n" \
+            "ERROR! File ${REAL_EXE} does not exist or is not executable.\n" >&2
   exit 1
 fi
 

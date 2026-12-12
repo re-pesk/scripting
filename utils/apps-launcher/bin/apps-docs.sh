@@ -5,8 +5,8 @@
 if ! declare -f _lang_msg > /dev/null; then
   _lang_msg() {
     case "${LANG%.*}" in
-      (lt_LT) printf '%s\n' "$1" ;;
-      (*)     printf '%s\n' "$2" ;;
+      (lt_LT) printf '%b' "$1" ;;
+      (*)     printf '%b' "$2" ;;
     esac
   }
 fi
@@ -147,8 +147,8 @@ case "${MODE}" in
     elif [ -n "$(/usr/bin/man -w "${TARGET}")" ]; then
       exec /usr/bin/man "${TARGET}"
     else
-      _lang_msg "KLAIDA: 'man' dokumentacijos paketui '${TARGET}' rasti nepavyko." \
-                "ERROR: 'man' documentation for package '${TARGET}' was not found." >&2
+      _lang_msg "KLAIDA: 'man' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
+                "ERROR: 'man' documentation for package '${TARGET}' was not found.\n" >&2
       echo ""
       exit 1
     fi
@@ -157,8 +157,8 @@ case "${MODE}" in
     # markdown režimas
     # markdown mode
     if [ -z "${MD_FILE}" ]; then
-      _lang_msg "KLAIDA: 'markdown' dokumentacijos paketui '${TARGET}' rasti nepavyko." \
-                "ERROR: 'markdown' documentation for package '${TARGET}' was not found." >&2
+      _lang_msg "KLAIDA: 'markdown' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
+                "ERROR: 'markdown' documentation for package '${TARGET}' was not found.\n" >&2
       echo ""
       exit 1
     fi
@@ -172,8 +172,8 @@ case "${MODE}" in
   (*)
     # Informacinis režimas (kai MODE tuščias)
     # Info mode (when MODE is empty)
-    _lang_msg "\nDokumentacija paketui \e[1m${TARGET}\e[22m:\n" \
-              "\nDocumentation for package \e[1m${TARGET}\e[22m:\n" >&2
+    _lang_msg "\nDokumentacija paketui \e[1m${TARGET}\e[22m:\n\n" \
+              "\nDocumentation for package \e[1m${TARGET}\e[22m:\n\n" >&2
     if [ -n "${MAN_FILE}" ]; then
       echo -e "  \e[32m[man]\e[39m - $(_lang_msg "rasta" "found") (${MAN_FILE})" >&2
     else

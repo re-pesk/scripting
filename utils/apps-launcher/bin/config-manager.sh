@@ -5,8 +5,8 @@
 if ! declare -f _lang_msg > /dev/null; then
   _lang_msg() {
     case "${LANG%.*}" in
-      (lt_LT) printf '%s\n' "$1" ;;
-      (*)     printf '%s\n' "$2" ;;
+      (lt_LT) printf '%b' "$1" ;;
+      (*)     printf '%b' "$2" ;;
     esac
   }
 fi
@@ -222,8 +222,8 @@ _execute_help() {
 " >&2
       ;;
     (*)
-    _lang_msg "KLAIDA! Neteisingas scenarijaus iškvietimas!" \
-              "ERROR! Invalid script invocation!" >&2
+    _lang_msg "KLAIDA! Neteisingas scenarijaus iškvietimas!\n" \
+              "ERROR! Invalid script invocation!\n" >&2
       ;;
   esac
 }
@@ -237,8 +237,8 @@ _execute_sort() {
   # Nepavykus sukurti laikino failo, išvedamas klaidos pranešimas ir nutraukiamas vykdymas
   # If creating a temporary file fails, output an error message and terminate execution.
   if ! : > "${TMP_FILE}"; then
-    _lang_msg "KLAIDA! Nepavyko įrašyti į laikinąjį failą" \
-              "ERROR! Failed to initialize temporary file." >&2
+    _lang_msg "KLAIDA! Nepavyko įrašyti į laikinąjį failą\n" \
+              "ERROR! Failed to initialize temporary file.\n" >&2
     exit 1
   fi
 
@@ -266,8 +266,8 @@ _execute_sort() {
   # Laikino konfigūracijos failo pavadinimas keičiamas į įprastinį
   # The name of the temporary configuration file is changed to the standard one.
   if ! mv "${TMP_FILE}" "${TARGET_CONFIG}"; then
-    _lang_msg "KLAIDA! Nepavyko atnaujinti originalaus konfigūracijos failo." \
-              "ERROR! Failed to update the original configuration file." >&2
+    _lang_msg "KLAIDA! Nepavyko atnaujinti originalaus konfigūracijos failo.\n" \
+              "ERROR! Failed to update the original configuration file.\n" >&2
     exit 1
   fi
 }
@@ -324,24 +324,24 @@ config_apps_links() {
   # Tikrinama, ar kongūracijos faials egzistuoja
   # Verify that the configuration file exists
   if [ ! -f "${CONFIG_FILE}" ]; then
-    _lang_msg "KLAIDA! Konfigūracijos failo ${CONFIG_FILE} nėra." \
-              "ERROR! Configuration file ${CONFIG_FILE} not found." >&2
+    _lang_msg "KLAIDA! Konfigūracijos failo ${CONFIG_FILE} nėra.\n" \
+              "ERROR! Configuration file ${CONFIG_FILE} not found.\n" >&2
     exit 1
   fi
 
   # Tikrinama, ar pagrindinis vykdomasis apps-launcher failas egzistuoja
   # Verify that the main apps-launcher executable exists
   if [ ! -f "${TARGET_EXE}" ]; then
-    _lang_msg "KLAIDA! Paleidiklio vykdomojo failo ${TARGET_EXE} nėra." \
-              "ERROR! Target launcher executable ${TARGET_EXE} not found." >&2
+    _lang_msg "KLAIDA! Paleidiklio vykdomojo failo ${TARGET_EXE} nėra.\n" \
+              "ERROR! Target launcher executable ${TARGET_EXE} not found.\n" >&2
     exit 1
   fi
 
   # Tikrinama, ar paskirties katalogas egzistuoja
   # Verify that the destination directory exists
   if [ ! -d "${DEST_DIR}" ]; then
-    _lang_msg "KLAIDA! Paskirties katalogo ${DEST_DIR} nėra." \
-              "ERROR! Destination directory ${DEST_DIR} does not exist." >&2
+    _lang_msg "KLAIDA! Paskirties katalogo ${DEST_DIR} nėra.\n" \
+              "ERROR! Destination directory ${DEST_DIR} does not exist.\n" >&2
     exit 1
   fi
 
@@ -380,16 +380,16 @@ config_insert() {
   # Jeigu nurodyto konfigūracijos failo nėra, išvedamas klaidos pranešimas ir baigiamas scenarijaus vykdymas
   # If the specified configuration file does not exist, an error message is displayed and script execution is terminated.
   if [ ! -f "${TARGET_CONFIG}" ]; then
-    _lang_msg "KLAIDA! Konfigūracijos failo ${TARGET_CONFIG} nėra." \
-              "ERROR! Configuration file ${TARGET_CONFIG} not found." >&2
+    _lang_msg "KLAIDA! Konfigūracijos failo ${TARGET_CONFIG} nėra.\n" \
+              "ERROR! Configuration file ${TARGET_CONFIG} not found.\n" >&2
     exit 1
   fi
 
   # Prieš atliekant įterpimą ar rūšiavimą, sukuriama atsarginė konfigūracijos failo kopija su laiko žyma.
   # Create a single timestamped backup copy of configuration file BEFORE any insertion and sorting takes place
   if ! cp -T "${TARGET_CONFIG}" "${TARGET_CONFIG}.$(date "+%Y%m%d-%H%M%S-%3N").${FUNCNAME[0]}"; then
-    _lang_msg "KLAIDA! Nepavyko sukurti pradinio konfigūracijos failo atsarginės koijos." \
-              "ERROR! Failed to create initial configuration backup." >&2
+    _lang_msg "KLAIDA! Nepavyko sukurti pradinio konfigūracijos failo atsarginės koijos.\n" \
+              "ERROR! Failed to create initial configuration backup.\n" >&2
     exit 1
   fi
 
@@ -397,15 +397,15 @@ config_insert() {
   CONFIG_DIR=$(dirname "${TARGET_CONFIG}")
 
   if ! cd "${CONFIG_DIR}"; then
-    _lang_msg "KLAIDA! Nepavyko pereiti į ${CONFIG_DIR} katalogą." \
-              "ERROR! Could not change directory to ${CONFIG_DIR}." >&2
+    _lang_msg "KLAIDA! Nepavyko pereiti į ${CONFIG_DIR} katalogą.\n" \
+              "ERROR! Could not change directory to ${CONFIG_DIR}.\n" >&2
     exit 1
   fi
 
   TMP_FILE=$(mktemp --tmpdir=. tmp_.XXXXXX)
   if [ -z "${TMP_FILE}" ]; then
-    _lang_msg "KLAIDA! Nepavyko sukurti laikino failo." \
-              "ERROR! Failed to create temporary file." >&2
+    _lang_msg "KLAIDA! Nepavyko sukurti laikino failo.\n" \
+              "ERROR! Failed to create temporary file.\n" >&2
     cd "${ORIGINAL_PWD}" || exit 1
     exit 1
   fi
@@ -414,8 +414,8 @@ config_insert() {
 
   for NEW_LINE in "$@"; do
     if [[ "${NEW_LINE}" != *"="* ]]; then
-      _lang_msg "KLAIDA! Neteisingas '${NEW_LINE}' formatas. Įvestis privalo turėti '='." \
-                "ERROR! Invalid format for '${NEW_LINE}'. Input must contain '='." >&2
+      _lang_msg "KLAIDA! Neteisingas '${NEW_LINE}' formatas. Įvestis privalo turėti '='.\n" \
+                "ERROR! Invalid format for '${NEW_LINE}'. Input must contain '='.\n" >&2
       continue
     fi
 
@@ -458,8 +458,8 @@ config_insert() {
   done
 
   if ! mv "${TMP_FILE}" "$(basename "${TARGET_CONFIG}")"; then
-    _lang_msg "KLAIDA! Nepavyko atnaujinti konfigūracijos failo." \
-              "ERROR! Failed to update the configuration file." >&2
+    _lang_msg "KLAIDA! Nepavyko atnaujinti konfigūracijos failo.\n" \
+              "ERROR! Failed to update the configuration file.\n" >&2
     rm -f "${TMP_FILE}"
     cd "${ORIGINAL_PWD}" || exit 1
     exit 1
@@ -487,23 +487,23 @@ config_link() {
 
   # Verify that the target binary or script exists
   if [ ! -f "${TARGET_EXE}" ]; then
-    _lang_msg "KLAIDA! Vykdomojo failo '${TARGET_EXE}' rasti nepavyko." \
-              "ERROR! Target executable '${TARGET_EXE}' not found." >&2
+    _lang_msg "KLAIDA! Vykdomojo failo '${TARGET_EXE}' rasti nepavyko.\n" \
+              "ERROR! Target executable '${TARGET_EXE}' not found.\n" >&2
     exit 1
   fi
 
   # Verify that the destination folder exists
   if [ ! -d "${DEST_DIR}" ]; then
-    _lang_msg "KLAIDA! Paskirties katalogas '${DEST_DIR}' neegzistuoja." \
-              "ERROR! Destination directory '${DEST_DIR}' does not exist." >&2
+    _lang_msg "KLAIDA! Paskirties katalogas '${DEST_DIR}' neegzistuoja.\n" \
+              "ERROR! Destination directory '${DEST_DIR}' does not exist.\n" >&2
     exit 1
   fi
 
   # Loop through all provided link names and create relative symlinks
   for LINK_NAME in "$@"; do
     if ! ln -frs "${TARGET_EXE}" -T "${DEST_DIR}/${LINK_NAME}"; then
-      _lang_msg "KLAIDA! Nepavyko sukurti simbolinės nuorodos '${LINK_NAME}'." \
-                "ERROR! Failed to create symlink for '${LINK_NAME}'." >&2
+      _lang_msg "KLAIDA! Nepavyko sukurti simbolinės nuorodos '${LINK_NAME}'.\n" \
+                "ERROR! Failed to create symlink for '${LINK_NAME}'.\n" >&2
       continue
     fi
     _lang_msg "Simbolinė nuoroda sėkmingai sukurta: ${DEST_DIR}/${LINK_NAME} -> ${TARGET_EXE}" \
@@ -521,8 +521,8 @@ config_remove() {
   shift
 
   if [ ! -f "${TARGET_CONFIG}" ]; then
-    _lang_msg "KLAIDA! Konfigūracijos failo ${TARGET_CONFIG} nėra." \
-              "ERROR! Configuration file ${TARGET_CONFIG} not found." >&2
+    _lang_msg "KLAIDA! Konfigūracijos failo ${TARGET_CONFIG} nėra.\n" \
+              "ERROR! Configuration file ${TARGET_CONFIG} not found.\n" >&2
     exit 1
   fi
 
@@ -530,15 +530,15 @@ config_remove() {
   CONFIG_DIR=$(dirname "${TARGET_CONFIG}")
 
   if ! cd "${CONFIG_DIR}"; then
-    _lang_msg "KLAIDA! Nepavyko pereiti į katalogą ${CONFIG_DIR}." \
-              "ERROR! Could not change directory to ${CONFIG_DIR}." >&2
+    _lang_msg "KLAIDA! Nepavyko pereiti į katalogą ${CONFIG_DIR}.\n" \
+              "ERROR! Could not change directory to ${CONFIG_DIR}.\n" >&2
     exit 1
   fi
 
   TMP_FILE=$(mktemp --tmpdir=. tmp.XXXXXX)
   if [ -z "${TMP_FILE}" ]; then
-    _lang_msg "KLAIDA! Nepavyko sukurti laikino failo." \
-              "ERROR! Failed to create temporary file." >&2
+    _lang_msg "KLAIDA! Nepavyko sukurti laikino failo.\n" \
+              "ERROR! Failed to create temporary file.\n" >&2
     cd "${ORIGINAL_PWD}" || exit 1
     exit 1
   fi
@@ -572,8 +572,8 @@ config_remove() {
     NESTED_TMP=$(mktemp --tmpdir=. tmp.XXXXXX)
     if ! grep -v "^${REMOVE_CMD}=" "${TMP_FILE}" > "${NESTED_TMP}"; then
       if [ -s "${TMP_FILE}" ] && [ ! -s "${NESTED_TMP}" ] && [ "$(grep -vc "^${REMOVE_CMD}=" "${TMP_FILE}")" -ne 0 ]; then
-        _lang_msg "KLAIDA! Nepavyko išfiltruoti komandos '${REMOVE_CMD}'." \
-                  "ERROR! Failed to filter the command '${REMOVE_CMD}'." >&2
+        _lang_msg "KLAIDA! Nepavyko išfiltruoti komandos '${REMOVE_CMD}'.\n" \
+                  "ERROR! Failed to filter the command '${REMOVE_CMD}'.\n" >&2
         rm -f "${NESTED_TMP}" "${TMP_FILE}"
         cd "${ORIGINAL_PWD}" || exit 1
         exit 1
@@ -586,16 +586,16 @@ config_remove() {
 
   # Create a timestamped backup copy just before replacing the original configuration file
   if ! cp -T "$(basename "${TARGET_CONFIG}")" "$(basename "${TARGET_CONFIG}").$(date "+%Y%m%d-%H%M%S-%3N").${FUNCNAME[0]}"; then
-    _lang_msg "KLAIDA! Nepavyko sukurti atsarginės konfigūracijos failo kopijos." \
-              "ERROR! Failed to create configuration backup." >&2
+    _lang_msg "KLAIDA! Nepavyko sukurti atsarginės konfigūracijos failo kopijos.\n" \
+              "ERROR! Failed to create configuration backup.\n" >&2
     rm -f "${TMP_FILE}"
     cd "${ORIGINAL_PWD}" || exit 1
     exit 1
   fi
 
   if ! mv "${TMP_FILE}" "$(basename "${TARGET_CONFIG}")"; then
-    _lang_msg "KLAIDA! Nepavyko atnaujinti konfigūracijos failo." \
-              "ERROR! Failed to update the configuration file." >&2
+    _lang_msg "KLAIDA! Nepavyko atnaujinti konfigūracijos failo.\n" \
+              "ERROR! Failed to update the configuration file.\n" >&2
     rm -f "${TMP_FILE}"
     cd "${ORIGINAL_PWD}" || exit 1
     exit 1
@@ -615,15 +615,15 @@ config_sort() {
   TARGET_CONFIG="$1"
 
   if [ ! -f "${TARGET_CONFIG}" ]; then
-    _lang_msg "KLAIDA! Failas ${TARGET_CONFIG} neratas arba nėra įprastas failas." \
-              "ERROR! File ${TARGET_CONFIG} not found or is not a regular file." >&2
+    _lang_msg "KLAIDA! Failas ${TARGET_CONFIG} neratas arba nėra įprastas failas.\n" \
+              "ERROR! File ${TARGET_CONFIG} not found or is not a regular file.\n" >&2
     exit 1
   fi
 
   # Create a timestamped backup copy ONLY when config_sort is executed independently
   if ! cp -T "${TARGET_CONFIG}" "${TARGET_CONFIG}.$(date "+%Y%m%d-%H%M%S-%3N").${FUNCNAME[0]}"; then
-    _lang_msg "KLAIDA! Nepavyko sukurti atsarginės konfigūracijos failo kopijos." \
-              "ERROR! Failed to create configuration backup." >&2
+    _lang_msg "KLAIDA! Nepavyko sukurti atsarginės konfigūracijos failo kopijos.\n" \
+              "ERROR! Failed to create configuration backup.\n" >&2
     exit 1
   fi
 
@@ -655,12 +655,10 @@ case "${CALLED_AS}" in
     config_sort "$@"
     ;;
   (*)
-    _lang_msg "
-  KLAIDA! Netinkamas skripto paleidimas.
-  Paleiskite šį skriptą naudodami atitinkamas simbolines nuorodas (symlinks)." "
-  ERROR! Invalid script invocation.
-  Please call this script via appropriate symlinks.
-" >&2
+    _lang_msg "\n  KLAIDA! Netinkamas skripto paleidimas.
+  Paleiskite šį skriptą naudodami atitinkamas simbolines nuorodas (symlinks).\n" \
+  "\n  ERROR! Invalid script invocation.
+  Please call this script via appropriate symlinks.\n" >&2
     _execute_help
     exit 1
     ;;
