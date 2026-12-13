@@ -1,4 +1,4 @@
-[\[&nbsp;&uarr;&nbsp;\]](./readme.lt.md "Eiti link pradinio puslapio")
+[\[&nbsp;&uarr;&nbsp;\]](../readme.lt.md "Eiti link pradinio puslapio")
 
 *[Angliškai](./install.en.md)*
 
@@ -17,6 +17,10 @@ Jeigu sistemoje įdiegtas paketas `app-launcher`, `APPS_LIB` turi būti jau suku
 ```sh
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
   | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-init
+
+  mkdir -p "${APPS_STORE}/sh-init/share/doc" && \
+    ln -frs "${APPS_STORE}/sh-init/"readme*.md "${APPS_STORE}/sh-init/share/doc/"
+
   config-link "${APPS_STORE}/sh-init/lib/sh-init.sh" "${APPS_LIB}" "sh-init.sh"
 ```
 

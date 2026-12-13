@@ -1,20 +1,26 @@
 #!/usr/bin/env -S sh
 # shellcheck shell=sh
-# shellcheck disable=1090 
+
+DEBUG=1
 
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui (veikia dar prieš įkeliant sh-init.sh)
 # Internal helper function for test runner localization (works before sh-init.sh is sourced)
-_lang_msg() {
-  case "${LANG%.*}" in
-    (lt_LT) printf '%s' "$1" ;;
-    (*)     printf '%s' "$2" ;;
-  esac
-}
+case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+  (*function*) ;;
+  (*)
+    _lang_msg() {
+      case "${LANG%.*}" in
+        (lt_LT) printf '%b' "$1" ;;
+        (*)     printf '%b' "$2" ;;
+      esac
+    }
+    ;;
+esac
 
 # Nustatome testų ir bibliotekų katalogus
 # Determine test and library directories
 case "$0" in
-  (*/*) PROJECT_TEST_DIR="$(cd -P -- "${0%/*}" && pwd -P)" ;;
+  (*/*) PROJECT_TEST_DIR="$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P)" ;;
   (*)   PROJECT_TEST_DIR="$(pwd -P)" ;;
 esac
 PROJECT_LIB_DIR="$(cd -P -- "${PROJECT_TEST_DIR}/../lib" && pwd -P)"
@@ -98,13 +104,18 @@ case "${out}" in
 esac
 
 printf '\n=== %s ===\n\n' \
-  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT_LOADED) testai" "2. Library Sourcing & Guard (SH_INIT_LOADED) Tests")"
+  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT) testai" "2. Library Sourcing & Guard (SH_INIT) Tests")"
+
+SH_INIT=""
+assert_equal \
+  "$(_lang_msg "SH_INIT kintamasis nelygus 'true'" "SH_INIT variable is not set to 'true'")" \
+  "" "${SH_INIT}"
 
 . "${TESTED_LIB}"
 
 assert_equal \
-  "$(_lang_msg "SH_INIT_LOADED kintamasis nustatytas į true" "SH_INIT_LOADED variable is set to true")" \
-  "true" "${SH_INIT_LOADED}"
+  "$(_lang_msg "SH_INIT kintamasis nustatytas į 'true'" "SH_INIT variable is set to 'true'")" \
+  "true" "${SH_INIT}"
 
 out=$(DEBUG=1 LANG="lt_LT.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
@@ -113,7 +124,7 @@ assert_status \
   0 "${exit_code}"
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (lt_LT)" "Re-sourcing DEBUG message (lt_LT)")" \
-  "Saugiklis: failas \`sh-init.sh\` jau buvo įkeltas. Ciklas nutrauktas." "${out}"
+  "Saugiklis! Failas 'sh-init.sh' jau įkeltas. Įkėlimas nutrauktas." "${out}"
 
 out=$(DEBUG=1 LANG="en_US.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
@@ -122,10 +133,10 @@ assert_status \
   0 "${exit_code}"
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (en_US)" "Re-sourcing DEBUG message (en_US)")" \
-  "Safeguard: file \`sh-init.sh\` has already been loaded. The cycle was terminated." "${out}"
+  "Safeguard! File 'sh-init.sh' has already been loaded. The loading was terminated." "${out}"
 
 printf '\n=== %s ===\n\n' \
-  "$(_lang_msg "3. Funkcijos lang_msg testai" "3. lang_msg Function Tests")"
+  "$(_lang_msg "3. Funkcijos 'lang_msg' testai" "3. 'lang_msg' Function Tests")"
 
 # 3.1 Aplinkos kintamojo $LANG naudojimas su atskirais argumentais
 # 3.1 Using environment $LANG with separate message arguments
@@ -202,68 +213,225 @@ assert_equal \
 out=$(lang_msg 2>/dev/null)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "lang_msg: be argumentų grąžina kodą 1" "lang_msg: returns exit code 1 when called with no arguments")" \
-  1 "${exit_code}"
+  "$(_lang_msg "lang_msg: be argumentų grąžina kodą 2" "lang_msg: returns exit code 2 when called with no arguments")" \
+  2 "${exit_code}"
 
 out=$(lang_msg -l=fr_FR "lt_LT=Labas" "de_DE=Hallo" 2>/dev/null)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "lang_msg: neradus kalbos, en_US= ir *= grąžina kodą 1" "lang_msg: returns exit code 1 when locale, en_US=, and *= are all missing")" \
-  1 "${exit_code}"
+  "$(_lang_msg "lang_msg: neradus kalbos, en_US= ir *= grąžina kodą 2" "lang_msg: returns exit code 2 when locale, en_US=, and *= are all missing")" \
+  2 "${exit_code}"
 
 printf '\n=== %s ===\n\n' \
-  "$(_lang_msg "4. Funkcijos function_exists testai" "4. function_exists Function Tests")"
+  "$(_lang_msg "4. Funkcijos 'function_exist' testai" "4. 'function_exist' Function Tests")"
 
 # Atvejis 1: Funkcija neegzistuoja
 # Case 1: Function does not exist
-out=$(function_exists "test-lib.sh" "neegzistuojanti_funkcija_xyz" 2>&1)
+out=$(function_exist "test-lib.sh" "neegzistuojanti_funkcija_xyz" 2>&1)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "function_exists: neegzistuojanti funkcija grąžina 0" "function_exists: non-existent function returns 0")" \
+  "$(_lang_msg "function_exist: neegzistuojanti funkcija grąžina 0" "function_exist: non-existent function returns 0")" \
   0 "${exit_code}"
 assert_equal \
-  "$(_lang_msg "function_exists: neegzistuojanti funkcija nieko neišveda į stderr" "function_exists: non-existent function outputs nothing to stderr")" \
+  "$(_lang_msg "function_exist: neegzistuojanti funkcija nieko neišveda į stderr" "function_exist: non-existent function outputs nothing to stderr")" \
   "" "${out}"
 
 # Atvejis 2: Funkcija jau egzistuoja (en_US ir lt_LT)
 # Case 2: Function already exists (en_US and lt_LT)
 dummy_test_fn() { :; }
+dummy_test_fn2() { :; }
 
-out=$(LANG="en_US.UTF-8" function_exists "my-lib.sh" "dummy_test_fn" 2>&1)
+out=$(LANG="en_US.UTF-8" function_exist "dummy_test_fn" 2>&1)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "function_exists: egzistuojanti funkcija grąžina 1 (en_US)" "function_exists: existing function returns 1 (en_US)")" \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija grąžina 1 (en_US)" "function_exist: existing function returns 1 (en_US)")" \
   1 "${exit_code}"
 assert_equal \
-  "$(_lang_msg "function_exists: egzistuojanti funkcija išveda įspėjimą (en_US)" "function_exists: existing function prints warning (en_US)")" \
-  "WARNING: library 'my-lib.sh' attempts to overwrite function 'dummy_test_fn'" "${out}"
+  "$(_lang_msg "function_exist: egzistuojanti funkcija išveda įspėjimą (en_US)" "function_exist: existing function prints warning (en_US)")" \
+  "WARNING! The existing functions: 'dummy_test_fn'!" "${out}"
 
-out=$(LANG="lt_LT.UTF-8" function_exists "mano-lib.sh" "dummy_test_fn" 2>&1)
+out=$(LANG="lt_LT.UTF-8" function_exist "dummy_test_fn" 2>&1)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "function_exists: egzistuojanti funkcija grąžina 1 (lt_LT)" "function_exists: existing function returns 1 (lt_LT)")" \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija grąžina 1 (lt_LT)" "function_exist: existing function returns 1 (lt_LT)")" \
   1 "${exit_code}"
 assert_equal \
-  "$(_lang_msg "function_exists: egzistuojanti funkcija išveda įspėjimą (lt_LT)" "function_exists: existing function prints warning (lt_LT)")" \
-  "ĮSPĖJIMAS: biblioteka 'mano-lib.sh' mėgina perrašyti funkciją 'dummy_test_fn'" "${out}"
+  "$(_lang_msg "function_exist: egzistuojanti funkcija išveda įspėjimą (lt_LT)" "function_exist: existing function prints warning (lt_LT)")" \
+  "ĮSPĖJIMAS! Egzistuojančios funkcijos: 'dummy_test_fn'!" "${out}"
+
+out=$(LANG="en_US.UTF-8" function_exist -lib="my-lib.sh" "dummy_test_fn" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija grąžina 1 (en_US)" "function_exist: existing function returns 1 (en_US)")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija išveda įspėjimą (en_US)" "function_exist: existing function prints warning (en_US)")" \
+  "WARNING! Library 'my-lib.sh' attempts to overwrite this functions: 'dummy_test_fn'" "${out}"
+
+out=$(LANG="lt_LT.UTF-8" function_exist --lib="mano-lib.sh" "dummy_test_fn" "dummy_test_fn2" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija grąžina 1 (lt_LT)" "function_exist: existing function returns 1 (lt_LT)")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "function_exist: egzistuojanti funkcija išveda įspėjimą (lt_LT)" "function_exist: existing function prints warning (lt_LT)")" \
+  "ĮSPĖJIMAS! Biblioteka 'mano-lib.sh' mėgina perrašyti šias funkcijas: 'dummy_test_fn', 'dummy_test_fn2'" "${out}"
 
 # Atvejis 3: Patikrinimas, ar veikia su pačia lang_msg funkcija
 # Case 3: Check if it detects the already loaded lang_msg function
-out=$(LANG="en_US.UTF-8" function_exists "sh-init.sh" "lang_msg" 2>&1)
+out=$(LANG="en_US.UTF-8" function_exist "sh-init.sh" "lang_msg" 2>&1)
 exit_code=$?
 assert_status \
-  "$(_lang_msg "function_exists: aptinka jau įkeltą lang_msg funkciją (kodas 1)" "function_exists: detects already loaded lang_msg function (code 1)")" \
+  "$(_lang_msg "function_exist: aptinka jau įkeltą 'lang_msg' funkciją (kodas 1)" "function_exist: detects already loaded 'lang_msg' function (code 1)")" \
   1 "${exit_code}"
 
 # Pašaliname pagalbinę testavimo funkciją
 # Unset the temporary test helper function
 unset -f dummy_test_fn
 
+printf '\n=== %s ===\n\n' \
+  "$(_lang_msg "5. Funkcijos 'file_exist' testai" "5. 'file_exist' Function Tests")"
+
+
+# 5.1 Trūkstama argumentų
+# 5.1 Missing arguments
+ 
+out=$(LANG="lt_LT" file_exist 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina kodą 2 (LANG=lt_LT)" "file_exist: missing arguments return exit code 2 (LANG=lt_LT)")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina klaidos pranešimą (LANG=lt_LT)" "file_exist: missing arguments produce error message (LANG=lt_LT)")" \
+  "KLAIDA! Funkcija file_exist reikalauja bent 1 pozicinio argumento, pateikta: 0" "${out}"
+
+out=$(LANG=C file_exist 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina kodą 2 (LANG=C)" "file_exist: missing arguments return exit code 2 (LANG=C)")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: trūkstami argumentai gražina klaidos pranešimą (LANG=C)" "file_exist: missing arguments produce error message (LANG=C)")" \
+  "ERROR! The function file_exist requires at least 1 positional argument, provided: 0" "${out}"
+
+# 5.2 Egzistuojantys failai (pilnas kelias ir su --dir=, -dir=, -d=)
+# 5.2 Existing files (full path and with --dir=, -dir=, -d=)
+out=$(file_exist "${TESTED_LIB}" "$0" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: esami failai grąžina kodą 0" "file_exist: existing files return exit code 0")" \
+  0 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: esami failai nieko neišveda" "file_exist: existing files produce no output")" \
+  "" "${out}"
+
+out=$(file_exist --dir="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: --dir= su esamu failu grąžina kodą 0" "file_exist: --dir= with existing file returns exit code 0")" \
+  0 "${exit_code}"
+
+out=$(file_exist -dir="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: -dir= su esamu failu grąžina kodą 0" "file_exist: -dir= with existing file returns exit code 0")" \
+  0 "${exit_code}"
+
+out=$(file_exist -d="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: -d= su esamu failu grąžina kodą 0" "file_exist: -d= with existing file returns exit code 0")" \
+  0 "${exit_code}"
+
+# 5.3 Neegzistuojantys failai (vykdoma subshell'e, nes file_exist iškviečia exit 1)
+# 5.3 Non-existent files (executed in subshell because file_exist calls exit 1)
+out=$(LANG="lt_LT.UTF-8" file_exist "/neegzistuojantis/failas.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: nerastas failas (lt_LT) grąžina kodą 1" "file_exist: missing file (lt_LT) returns exit code 1")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: nerasto failo klaidos pranešimas (lt_LT)" "file_exist: missing file error message (lt_LT)")" \
+  "KLAIDA! Failas '/neegzistuojantis/failas.sh' nerastas arba neperskaitomas!" "${out}"
+
+out=$(LANG="en_US.UTF-8" file_exist -d="${PROJECT_LIB_DIR}" "sh-init.sh" "nerastas.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "file_exist: vienas iš kelių failų nerastas (en_US) grąžina kodą 1" "file_exist: one of multiple files missing (en_US) returns exit code 1")" \
+  1 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "file_exist: nerasto failo su -d= klaidos pranešimas (en_US)" "file_exist: missing file with -d= error message (en_US)")" \
+  "ERROR! File '${PROJECT_LIB_DIR}/nerastas.sh' not found or not readable!" "${out}"
+
+printf '\n=== %s ===\n\n' \
+  "$(_lang_msg "6. Funkcijos is_script_sourced testai" "6. is_script_sourced Function Tests")"
+
+# 6.1 Scenarijus įterptas kaip biblioteka ($0 nesutampa su bibliotekos pavadinimu)
+# 6.1 Script is sourced as a library ($0 does not match library name)
+out=$(is_script_sourced "/usr/local/bin/main-app.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: įterptas failas grąžina kodą 0" "is_script_sourced: sourced file returns exit code 0")" \
+  0 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: įterptas failas nieko neišveda" "is_script_sourced: sourced file produces no output")" \
+  "" "${out}"
+
+# 6.2 Nepakanka argumentų (grąžina kodą 1)
+# 6.2 Insufficient arguments (returns exit code 1)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: per mažai argumentų (lt_LT) grąžina kodą 2" "is_script_sourced: too few arguments (lt_LT) returns exit code 2")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: klaidos pranešimas trūkstant argumentų (lt_LT)" "is_script_sourced: missing arguments error message (lt_LT)")" \
+  "KLAIDA! Funkcija \`is_script_sourced\` reikalauja 2 argumentų, pateikta: 1" "${out}"
+
+out=$(LANG="en_US.UTF-8" is_script_sourced 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: be argumentų (en_US) grąžina kodą 2" "is_script_sourced: no arguments (en_US) returns exit code 2")" \
+  2 "${exit_code}"
+assert_equal \
+  "$(_lang_msg "is_script_sourced: klaidos pranešimas be argumentų (en_US)" "is_script_sourced: no arguments error message (en_US)")" \
+  "ERROR! Function \`is_script_sourced\` requires 2 arguments, provided: 0" "${out}"
+
+# 6.3 Tiesioginis vykdymas ($0 sutampa su bibliotekos pavadinimu, grąžina kodą 2)
+# 6.3 Direct execution ($0 matches library name, returns exit code 2)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "./lib/sh-init.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (lt_LT) grąžina kodą 1" "is_script_sourced: direct execution (lt_LT) returns exit code 1")" \
+  1 "${exit_code}"
+message="$(_lang_msg "is_script_sourced: tiesioginio vykdymo pranešimas (lt_LT)" "is_script_sourced: direct execution message (lt_LT)")"
+case "${out}" in
+  ( *"negali būti vydomas tiesiogiai"* )
+    assert_equal "${message}" "ok" "ok"
+    ;;
+  (*)
+    assert_equal "${message}" "Klaida: Šis failas..." "${out}"
+    ;;
+esac
+
+out=$(LANG="en_US.UTF-8" is_script_sourced "sh-init.sh" "sh-init.sh" 2>&1)
+exit_code=$?
+assert_status \
+  "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (en_US) grąžina kodą 1" "is_script_sourced: direct execution (en_US) returns exit code 1")" \
+  1 "${exit_code}"
+message="$(_lang_msg "is_script_sourced: tiesioginio vykdymo pranešimas (lt_LT)" "is_script_sourced: direct execution message (lt_LT)")"
+case "${out}" in
+  (*"cannot be executed directly"*)
+    assert_equal "${message}" "ok" "ok"
+    ;;
+  (*)
+    assert_equal "${message}" "Error: This file..." "${out}"
+    ;;
+esac
+
 printf '\n=== %s ===\n\n' "$(_lang_msg "Rezultatai" "Results")"
-printf '%s: %d | %s: %d | %s: %d\n\n' \
-  "$(_lang_msg "Iš viso testų" "Total tests")" "${TESTS_TOTAL}" \
-  "$(_lang_msg "Pavyko" "Passed")" "${TESTS_PASSED}" \
-  "$(_lang_msg "Nepavyko" "Failed")" "${TESTS_FAILED}"
+printf "$(_lang_msg "Iš viso testų: %d | Pavyko: %d | Nepavyko: %d" "Total tests: %d | Passed: %d | Failed: %d")\n\n" \
+  "${TESTS_TOTAL}" "${TESTS_PASSED}" "${TESTS_FAILED}"
 
 if [ "${TESTS_FAILED}" -gt 0 ]; then
   exit 1

@@ -1,4 +1,4 @@
-[\[&nbsp;&uarr;&nbsp;\]](./readme.en.md "Go to the home page")
+[\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
 
 *[In Lithuanian](./install.lt.md)*
 
@@ -15,8 +15,12 @@ This document describes how to install and configure the `sh-init` project.
 If the `app-launcher` package is installed on your system, `APPS_LIB` should already be created. In that case, download and extract the library files into the directory specified by the `APPS_STORE` variable:
 
 ```sh
-  curl -sSLo - "https://github.com" \
+  curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
   | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-init
+  
+  mkdir -p "${APPS_STORE}/sh-init/share/doc" && \
+    ln -frs "${APPS_STORE}/sh-init/"readme*.md "${APPS_STORE}/sh-init/share/doc/"
+  
   config-link "${APPS_STORE}/sh-init/lib/sh-init.sh" "${APPS_LIB}" "sh-init.sh"
 ```
 
@@ -65,7 +69,7 @@ If `app-launcher` is not installed, follow these steps:
 3. Create a symbolic link using a relative path:
 
     ```sh
-       ln -frs "(pwd -P)/lib/sh-init.sh" "${APPS_LIB}/"
+       ln -frs "$(pwd -P)/lib/sh-init.sh" "${APPS_LIB}/"
     ```
 
 ## Verifying the Installation
