@@ -506,8 +506,8 @@ config_link() {
                 "ERROR! Failed to create symlink for '${LINK_NAME}'.\n" >&2
       continue
     fi
-    _lang_msg "Simbolinė nuoroda sėkmingai sukurta: ${DEST_DIR}/${LINK_NAME} -> ${TARGET_EXE}" \
-              "Symlink successfully created: ${DEST_DIR}/${LINK_NAME} -> ${TARGET_EXE}" >&2
+    _lang_msg "Simbolinė nuoroda sėkmingai sukurta: ${DEST_DIR}/${LINK_NAME} -> ${TARGET_EXE}\n" \
+              "Symlink successfully created: ${DEST_DIR}/${LINK_NAME} -> ${TARGET_EXE}\n" >&2
   done
 }
 
@@ -549,8 +549,8 @@ config_remove() {
     EXISTING_LINE=$(grep "^${REMOVE_CMD}=" "${TMP_FILE}")
 
     if [ -z "${EXISTING_LINE}" ]; then
-      _lang_msg "PASTABA! Komandos '${REMOVE_CMD}' įrašo nėra. Praleidžiama." \
-                "NOTICE! Record for command '${REMOVE_CMD}' not found. Skipping." >&2
+      _lang_msg "PASTABA! Komandos '${REMOVE_CMD}' įrašo nėra. Praleidžiama.\n" \
+                "NOTICE! Record for command '${REMOVE_CMD}' not found. Skipping.\n" >&2
       continue
     fi
 
@@ -564,8 +564,8 @@ config_remove() {
     read -r RESPONSE < /dev/tty
 
     if [[ ! "${RESPONSE}" =~ ^[Yy]$ ]]; then
-      _lang_msg "Praleidžiamas '${REMOVE_CMD}' šalinimas." \
-                "Skipping removal for '${REMOVE_CMD}'." >&2
+      _lang_msg "Praleidžiamas '${REMOVE_CMD}' šalinimas.\n" \
+                "Skipping removal for '${REMOVE_CMD}'.\n" >&2
       continue
     fi
 
@@ -580,8 +580,8 @@ config_remove() {
       fi
     fi
     mv "${NESTED_TMP}" "${TMP_FILE}"
-    _lang_msg "Komandos '${REMOVE_CMD}' įrašas sėkmingai paruoštas šalinti." \
-              "Record for '${REMOVE_CMD}' successfully staged for removal." >&2
+    _lang_msg "Komandos '${REMOVE_CMD}' įrašas sėkmingai paruoštas šalinti.\n" \
+              "Record for '${REMOVE_CMD}' successfully staged for removal.\n" >&2
   done
 
   # Create a timestamped backup copy just before replacing the original configuration file
@@ -602,8 +602,8 @@ config_remove() {
   fi
 
   cd "${ORIGINAL_PWD}" || exit 1
-  _lang_msg "Konfigūraijos failo įrašų šalinimas baigtas." \
-            "Configuration removal process completed." >&2
+  _lang_msg "Konfigūraijos failo įrašų šalinimas baigtas.\n" \
+            "Configuration removal process completed.\n" >&2
 }
 
 config_sort() {
@@ -630,8 +630,8 @@ config_sort() {
   # Call the internal shared sorting routine
   _execute_sort "${TARGET_CONFIG}"
   
-  _lang_msg "Sėkmingai išrūšiuotas: ${TARGET_CONFIG}" \
-            "Successfully sorted: ${TARGET_CONFIG}" >&2
+  _lang_msg "Sėkmingai išrūšiuotas: ${TARGET_CONFIG}\n" \
+            "Successfully sorted: ${TARGET_CONFIG}\n" >&2
 }
 
 # ==============================================================================
