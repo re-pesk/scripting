@@ -19,7 +19,12 @@ The library relies on the `APPS_LIB` environment variable to locate its modules.
 ```sh
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
   | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/real-path
-  config-link "${APPS_STORE}/real-path/lib/real-path.sh" "${APPS_LIB}" "real-path-full.sh"
+
+  mkdir -p "${APPS_STORE}/real-path/share/doc" && \
+    ln -frs "${APPS_STORE}/real-path/"readme*.md "${APPS_STORE}/real-path/share/doc/"
+
+  config-link "${APPS_STORE}/real-path/lib/real-path.sh" "${APPS_LIB}" "real-path.sh"
+  config-link "${APPS_STORE}/real-path/lib/real-path-list.sh" "${APPS_LIB}" "real-path-list.sh"
 ```
 
 Installation is completed

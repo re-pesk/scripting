@@ -1,64 +1,84 @@
 # shellcheck shell=sh
 
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
+# Internal helper function for test runner localization
+case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+  (*function*) ;;
+  (*)
+    _lang_msg() {
+      case "${LANG%.*}" in
+        (lt_LT) printf '%b' "$1" ;;
+        (*)     printf '%b' "$2" ;;
+      esac
+    }
+    ;;
+esac
+
+# Naudojamos funkcijos 'is_script_sourced' ir 'lang_msg' iš bibliotekos 'sh-init.sh'.
+# Biblioteką įterpia 'apps-lib-loader'.
+# The functions 'is_script_sourced' and 'lang_msg' from the 'sh-init.sh' library are used.
+# The library is typically sourced by 'apps-lib-loader'.
+ 
+# shellcheck source=../../sh-init/lib/sh-init.sh
+. "${APPS_LIB}/sh-init.sh"
+
+# Tikrinama, ar įterpta 'sh-init.sh' biblioteka
+# Check if the 'sh-init.sh' library is included
+if [ "${SH_INIT}" != "true" ]; then
+  _lang_msg "Klaida! 'real-path.sh' veikimui reikalinga biblioteka 'sh-init.sh'!\n" \
+            "Error! The library 'sh-init.sh' is required for 'real-path.sh'!\n" >&2
+  return 0 2>/dev/null || exit 1
+fi
+
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įteptoji biblioteka
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-script_name="${0##*/}"
-case "${script_name}" in
-  (real-path.sh)
-    case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'Error: Šis failas - tai biblioteka, tad negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s\n' "${script_name}" >&2 ;;
-      (*)     printf 'Error: This file is a library and cannot be executed directly.\nPlease source it instead: . %s\n' "${script_name}" >&2 ;;
-    esac
-    exit 1
-    ;;
-esac
-unset script_name
+is_script_sourced "$0" 'real-path.sh' || return "$?" 2>/dev/null || exit "$?"
 
-# Jeigu REAL_PATH_LIB_LOADED kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas
-# If variable REAL_PATH_LIB_LOADED exists and is equal to "true", sourcing of file is terminated.
-if [ -n "${REAL_PATH_LIB_LOADED}" ] && [ "${REAL_PATH_LIB_LOADED}" = "true" ]; then
+# Jeigu REAL_PATH kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas
+# If variable REAL_PATH exists and is equal to "true", sourcing of file is terminated.
+if [ "${REAL_PATH}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     # shellcheck disable=SC2016
-    case "${LANG%".UTF-8"}" in
-      (lt_LT) printf 'Saugiklis: failas `%s` jau buvo įkeltas. Ciklas nutrauktas.' 'real-path.sh' >&2 ;;
-      (*)     printf 'Safeguard: file `%s` has already been loaded. The cycle was terminated.' 'real-path.sh' >&2 ;;
-    esac
+    lang_msg  "lt_LT=Saugiklis! Failas '%s' jau įkeltas. Įkėlimas nutrauktas." \
+              "*=Safeguard! File '%s' has already been loaded. The loading was terminated." \
+              -- 'real-path.sh' >&2
   fi
-  # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
 fi
 
 # Vieną kartą bibliotekos įkėlimo metu patikriname įrankių prieinamumą (0 - yra, 1 - nėra)
 # Check tool availability once when loading the library (0 - exists, 1 - missing)
 command -v realpath >/dev/null 2>&1
-REAL_PATH_HAS_REALPATH=$?
+: "${REAL_PATH_HAS_REALPATH:=$?}"
 
 command -v readlink >/dev/null 2>&1
-REAL_PATH_HAS_READLINK=$?
+: "${REAL_PATH_HAS_READLINK:=$?}"
 
 # ==============================================================================
-# Funkcija: get_real_path
+# Funkcija: real_path
 # Aprašymas: Suranda ir išveda tikrąjį fizinį kelią iki vieno nurodyto failo.
 #            Trūkstant argumentų grąžina kodą 1. Neradus failo ar esant sugadintai
 #            nuorodai – išveda klaidą į stderr ir grąžina kodą 2.
 #
-# Function: get_real_path
+# Function: real_path
 # Description: Resolves and outputs the real physical path for a single file.
-#              Returns exit code 1 if arguments are missing, and code 2 if the file
+#              Returns exit code 2 if arguments are missing, and code 1 if the file
 #              is missing or a symlink is broken.
 # ==============================================================================
-get_real_path() (
+real_path() (
   # Tikrinama, ar pateiktas argumentas
   # Check if the file argument is provided
   if [ $# -eq 0 ]; then
-    case "${LANG%".UTF-8"}" in
-      ( lt_LT ) printf '%s\n' 'Klaida: Trūksta argumento! Naudojimas: get_real_path <failas>' >&2 ;;
-      ( * )     printf '%s\n' 'Error: Missing argument! Usage: get_real_path <file>' >&2 ;;
-    esac
-    return 1
+    lang_msg  'lt_LT=Klaida: Trūksta argumento! Naudojimas: real_path <failas>' \
+              '*=Error: Missing argument! Usage: real_path <file>' >&2
+    return 2
   fi
+
+  # Išsaugome pradinį katalogą, kad galėtume jį atstatyti po kiekvienos iteracijos
+  # Save the initial working directory to restore it after each iteration
+  orig_pwd="$(pwd)"
 
   file_name="$1"
   target="${file_name}"
@@ -67,7 +87,7 @@ get_real_path() (
   # Convert input path to absolute if it is relative
   case "${target}" in
     ( /* ) ;;
-    ( * )  target="$(pwd)/${target}" ;;
+    ( * )  target="${orig_pwd}/${target}" ;;
   esac
 
   # Tikriname, ar failas arba nuoroda egzistuoja nurodytame kelyje
@@ -83,11 +103,10 @@ get_real_path() (
         # Tikriname, ar failas egzistuoja $APPS_LIB kataloge
         # Check if the file exists inside the $APPS_LIB directory
         if [ -z "${APPS_LIB}" ] || [ ! -e "${APPS_LIB}/${file_name}" ]; then
-          case "${LANG%".UTF-8"}" in
-            ( lt_LT ) printf '%s\n' "Klaida: Failas '${file_name}' neegzistuoja." >&2 ;;
-            ( * )     printf '%s\n' "Error: File '${file_name}' does not exist." >&2 ;;
-          esac
-          return 2
+          lang_msg  "lt_LT=Klaida: Failas '%s' neegzistuoja." \
+                    "*=Error: File '%s' does not exist." \
+                    -- "${file_name}" >&2
+          return 1
         fi
         target="${APPS_LIB}/${file_name}"
         ;;
@@ -96,16 +115,15 @@ get_real_path() (
 
   # --------------------------------------------------------------------------
   # 1. VARIANTAS: Tiesioginis kelio išrišimas naudojant 'realpath'
-  # VARIANT 1: Direct path resolution using 'realpath'
+  # 1. VARIANT:   Direct path resolution using 'realpath'
   # --------------------------------------------------------------------------
-  if [ "${REAL_PATH_HAS_REALPATH:-1}" -eq 0 ] || command -v realpath >/dev/null 2>&1; then
+  if [ "${REAL_PATH_HAS_REALPATH:-1}" -eq 0 ]; then
     full_path="$(realpath -- "${target}" 2>/dev/null)"
     if [ -z "${full_path}" ] || [ ! -e "${full_path}" ]; then
-      case "${LANG%".UTF-8"}" in
-        ( lt_LT ) printf '%s\n' "Klaida: Nuoroda '${file_name}' yra sugadinta arba failas neegzistuoja." >&2 ;;
-        ( * )     printf '%s\n' "Error: Symlink '${file_name}' is broken or file does not exist." >&2 ;;
-      esac
-      return 2
+      lang_msg  "lt_LT=Klaida: Nuoroda '%s' yra sugadinta arba failas neegzistuoja." \
+                "*=Error: Symlink '%s' is broken or file does not exist." \
+                -- "${file_name}" >&2
+      return 1
     fi
 
     printf '%s\n' "${full_path}"
@@ -119,29 +137,26 @@ get_real_path() (
   full_path="${target}"
   broken_link=0
 
-  # Patikriname 'readlink' prieinamumą, jei globalus kintamasis nenustatytas
-  # Check 'readlink' availability if the global variable is not set
-  if [ -z "${REAL_PATH_HAS_READLINK}" ]; then
-    command -v readlink >/dev/null 2>&1
-    has_readlink=$?
-  else
-    has_readlink="${REAL_PATH_HAS_READLINK}"
-  fi
-
   # Sekame simbolines nuorodas, kol pasiekiame tikrąjį failą
   # Follow symbolic links iteratively until reaching the target file
+  if [ "${REAL_PATH_HAS_READLINK:-1}" -eq 0 ]; then
+    # 2. VARIANTAS: Išgauname nuorodos tikslą per 'readlink'
+    # 2. VARIANT  : Retrieve link target via 'readlink'
+    command_alias='readlink --'
+  else
+    command_alias='ls -ld --'
+  fi
+  
   while [ -L "${full_path}" ]; do
-    if [ "${has_readlink}" -eq 0 ]; then
-      # 2. VARIANTAS: Išgauname nuorodos tikslą per 'readlink'
-      # VARIANT 2: Retrieve link target via 'readlink'
-      link_target="$(readlink -- "${full_path}")"
-    else
-      # 3. VARIANTAS: Išgauname nuorodos tikslą per 'ls -ld' tekstinį karpymą
-      # VARIANT 3: Retrieve link target via 'ls -ld' parameter expansion
-      ls_out=$(ls -ld -- "${full_path}")
-      link_target="${ls_out##* -> }"
+    link_target="$(${command_alias} "${full_path}")"
+    if [ "${command_alias}" = 'ls -ld --' ]; then
+      case "${link_target}" in
+        ( *"->"* ) link_target="${link_target##* -> }" ;;
+      esac
     fi
 
+    # Greitas katalogo kelio išgavimas integruotu parametrų karpymu
+    # Fast directory path extraction via built-in parameter expansion
     dir_name="${full_path%/*}"
     : "${dir_name:=/}"
 
@@ -152,20 +167,21 @@ get_real_path() (
       break
     fi
 
+    # Pridedame visą kelią, jeigu nuorodos kelias santykinis
+    # Add full path if target of symlink ir relative
     case "${link_target}" in
       ( /* ) full_path="${link_target}" ;;
-      ( * )  full_path="$(pwd)/${link_target}" ;;
+      ( * )  full_path="${dir_name}/${link_target}" ;;
     esac
   done
 
   # Tikriname, ar nuoroda nenutrūkusi ir galutinis failas tikrai egzistuoja
   # Verify the symlink is not broken and the final target file exists
   if [ "${broken_link}" -eq 1 ] || [ ! -e "${full_path}" ]; then
-    case "${LANG%".UTF-8"}" in
-      ( lt_LT ) printf '%s\n' "Klaida: Nuoroda '${file_name}' yra sugadinta." >&2 ;;
-      ( * )     printf '%s\n' "Error: Symlink '${file_name}' is broken." >&2 ;;
-    esac
-    return 2
+    lang_msg  "lt_LT=Klaida: Nuoroda '%s' yra sugadinta." \
+              "*=Error: Symlink '%s' is broken." \
+              -- "${file_name}" >&2
+    return 1
   fi
 
   # Išvalome galutinį fizinį katalogo kelią naudojant POSIX 'cd -P'
@@ -189,34 +205,32 @@ get_real_path() (
 )
 
 # ==============================================================================
-# Funkcija: get_real_dir
+# Funkcija: real_dir
 # Aprašymas: Suranda ir išveda tikrąjį fizinį kelią iki vieno nurodyto failo katalogo.
-#            Naudoja 'get_real_path' ir nukerpa failo pavadinimą atmintyje.
-#            Trūkstant argumentų grąžina kodą 1, neradus failo – kodą 2.
+#            Naudoja 'real_path' ir nukerpa failo pavadinimą atmintyje.
+#            Trūkstant argumentų grąžina kodą 2, neradus failo – kodą 1.
 #
-# Function: get_real_dir
+# Function: real_dir
 # Description: Resolves and outputs the real physical directory path for a single file.
-#              Calls 'get_real_path' and strips the filename in memory.
-#              Returns exit code 1 if arguments are missing, and code 2 on error.
+#              Calls 'real_path' and strips the filename in memory.
+#              Returns exit code 2 if arguments are missing, and code 1 on error.
 # ==============================================================================
-get_real_dir() (
+real_dir() (
   # Tikrinama, ar pateiktas argumentas (savo pagalbos pranešimui išvesti)
   # Check if the file argument is provided (to output its own usage message)
   if [ $# -eq 0 ]; then
-    case "${LANG%".UTF-8"}" in
-      ( lt_LT ) printf '%s\n' 'Klaida: Trūksta argumento! Naudojimas: get_real_dir <failas>' >&2 ;;
-      ( * )     printf '%s\n' 'Error: Missing argument! Usage: get_real_dir <file>' >&2 ;;
-    esac
-    return 1
+    lang_msg  'Klaida: Trūksta argumento! Naudojimas: real_dir <failas>' \
+              'Error: Missing argument! Usage: real_dir <file>' >&2
+    return 2
   fi
 
-  # Iškviečiame get_real_path ir išsaugome jos išeities kodą
-  # Call get_real_path and capture its exit status
-  resolved_path="$(get_real_path "$1")"
+  # Iškviečiame real_path ir išsaugome jos išeities kodą
+  # Call real_path and capture its exit status
+  resolved_path="$(real_path "$1")"
   exit_status=$?
 
-  # Jei get_real_path nepavyko, ji jau išvedė klaidą į stderr; tiesiog grąžiname jos kodą
-  # If get_real_path failed, it already printed the error to stderr; simply return its code
+  # Jei real_path nepavyko, ji jau išvedė klaidą į stderr; tiesiog grąžiname jos kodą
+  # If real_path failed, it already printed the error to stderr; simply return its code
   if [ "${exit_status}" -ne 0 ]; then
     return "${exit_status}"
   fi
@@ -230,65 +244,6 @@ get_real_dir() (
   return 0
 )
 
-#get_real_dir () {
-#  if [ $# -eq 0 ]; then
-#    echo "Error: Missing arguments. Usage: get_real_path_hybrid <file1> *<fileN>" >&2
-#    return 1
-#  fi
-#  target="$1"
-#
-#  if command -v realpath >/dev/null 2>&1; then
-#    full_path="$(realpath -- "${target}" 2>/dev/null)"
-#  else
-#
-#    # Kol target yra simbolinė nuoroda
-#    while [ -L "${target}" ]; do
-#      # Gauname nuorodos rodomą kelią
-#      link="$(readlink -- "${target}")"
-#      case "${link}" in
-#        (/*)
-#          # Jei nuoroda rodo į pilną kelią
-#          target="${link}"
-#          ;;
-#        (*)
-#          # Jei nuoroda rodo į santykinį kelią
-#          #target_dir="$(dirname -- "${target}")"
-#          target="$(dirname -- "${target}")/${link}"
-#          ;;
-#      esac
-#    done
-#    full_path="${target}"
-#  fi
-#
-#  # Išsprendžiame galutinio failo katalogą ir pavadinimą
-#  dir_name="$(cd -P -- "$(dirname -- "${full_path}")" && pwd -P)"
-#
-#  printf "%s\n" "${dir_name}"
-#}
-
-# Jeigu REAL_PATH_LIB_DIR nesukurtas arba tuščias, jam priskiriamas tikrojo fizinio šio bibliotekos failo katalogos kelias
-# If REAL_PATH_LIB_DIR is unset or empty, set it to the actual physical directory path of this library file.
-: "${REAL_PATH_LIB_DIR:="$(get_real_dir "${APPS_LIB}/real-path.sh")"}"
-
-# Tikriname įkėlimo režimą per aplinkos kintamąjį
-# Check the loading mode via environment variable
-case "${REAL_PATH_MODE}" in
-  ( "full" )
-    if [ -n "${REAL_PATH_LIB_DIR}" ]; then
-      # shellcheck source=real-path-list.sh
-      . "${REAL_PATH_LIB_DIR}/real-path-list.sh"
-    fi
-    ;;
-  ( * )
-    # Numatytasis režimas: paliekame tik bazines vieno failo funkcijas
-    # Default mode: keep only base single-file functions
-    ;;
-esac
-
-# Būtinai išvalome kintamąjį, kad jis neliktų pagrindinio skripto aplinkoje
-# Always unset the variable so it does not persist in the main script's environment
-unset REAL_PATH_MODE
-
 # Patvirtinama, kad biblioteka įkelta
 # Confirm that the library is loaded
-REAL_PATH_LIB_LOADED="true"
+REAL_PATH="true"
