@@ -19,7 +19,7 @@ running_script="$0"
 this_file_name='apps-lib-loader.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
               "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
     exit 1
     ;;

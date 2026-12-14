@@ -22,7 +22,7 @@ running_script="$0"
 this_file_name='sh-init.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, tad negali būti vykdomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
               "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
     exit 1
     ;;
@@ -298,7 +298,7 @@ is_script_sourced()(
   script_name="$1"
   name_to_check="$2"
   if [ "${script_name##*/}" = "${name_to_check}" ]; then
-    lang_msg  'lt_LT=KLAIDA! Šis failas - tai biblioteka, ir negali būti vydomas tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s' \
+    lang_msg  'lt_LT=KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s' \
               '*=ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s' \
               -- "${script_name}" >&2
     return 1
