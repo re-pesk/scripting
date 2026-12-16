@@ -85,7 +85,7 @@ assert_status \
   "$(_lang_msg "Tiesioginis vykdymas (lt_LT) grąžina kodą 1" "Direct execution (lt_LT) returns exit code 1")" \
   1 "${exit_code}"
 case "${out}" in
-  (*"negali būti vykdomas tiesiogiai"*)
+  (*"neleidžiama vykdyti tiesiogiai"*)
     assert_equal "$(_lang_msg "Tiesioginio vykdymo klaidos pranešimas (lt_LT)" "Direct execution error message (lt_LT)")" "ok" "ok" ;;
   (*)
     assert_equal "$(_lang_msg "Tiesioginio vykdymo klaidos pranešimas (lt_LT)" "Direct execution error message (lt_LT)")" "Klaida: Šis failas..." "${out}" ;;
@@ -406,7 +406,7 @@ assert_status \
   1 "${exit_code}"
 message="$(_lang_msg "is_script_sourced: tiesioginio vykdymo pranešimas (lt_LT)" "is_script_sourced: direct execution message (lt_LT)")"
 case "${out}" in
-  ( *"negali būti vydomas tiesiogiai"* )
+  ( *"neleidžiama vykdyti tiesiogiai"* )
     assert_equal "${message}" "ok" "ok"
     ;;
   (*)
