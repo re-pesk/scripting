@@ -2,9 +2,9 @@
 
 *[Angliškai](coding_rules.en.md)*
 
-# Apvalkalo (Shell) programavimo taisyklės
+# Apvalkalo (Shell) kodo rašymo taisyklės
 
-## 1. Sintaksė, formatavimas ir kodo stilius
+## 1. Sintaksė ir kodo stilius
 
 - **Simetriški `case` šablonų skliaustai:**
   - Visi `case` šablonai PRIVALO būti apgaubti simetriškais skliaustais: `(šablonas)` vietoj asimetriško `šablonas)`.
@@ -119,15 +119,6 @@
     esac
     ```
 
-- **Failo pabaigos (EOF) naujos eilutės taisyklė:**
-  - Kiekvienas failas (tiek apvalkalo scenarijai, tiek Markdown dokumentai) PRIVALO baigtis tiksliai vienu naujos eilutės simboliu (`\n`), užtikrinant, kad failo gale netrūktų naujos eilutės ir neliktų papildomų tuščių eilučių (`\n\n`).
-
-- **Markdown tuščių eilučių taisyklė:**
-  - Prieš kiekvieną Markdown antraštę bei kodo bloką (įrėmintą `` ``` ``) ir iškart po jų visada paliekama viena tuščia eilutė.
-  - **Išimtys:**
-    - Pradinė tuščia eilutė neįterpiama, jei antraštė arba kodo blokas yra pačioje pirmoje failo eilutėje.
-    - Baigiamoji tuščia eilutė (`\n\n`) neįterpiama, jei kodo blokas yra pačiame failo gale – pakanka vieno naujos eilutės simbolio (`\n`).
-
 ## 2. Argumentų apdorojimo taisyklės
 
 - **Vėliavėlių tikrinimas pirmiau už pozicinius argumentus:**
@@ -226,3 +217,14 @@
         ;;
     esac
     ```
+
+## 3. Failų formatavimas
+
+- **Failo pabaigos (EOF) naujos eilutės taisyklė:**
+  - Kiekvienas failas (tiek apvalkalo scenarijai, tiek Markdown dokumentai) PRIVALO baigtis tiksliai vienu naujos eilutės simboliu (`\n`), užtikrinant, kad failo gale netrūktų naujos eilutės ir neliktų papildomų tuščių eilučių (`\n\n`).
+
+- **Markdown tuščių eilučių taisyklė:**
+  - Prieš kiekvieną Markdown antraštę bei kodo bloką (įrėmintą `` ``` ``) ir iškart po jų visada paliekama viena tuščia eilutė.
+  - **Išimtys:**
+    - Pradinė tuščia eilutė neįterpiama, jei antraštė arba kodo blokas yra pačioje pirmoje failo eilutėje.
+    - Baigiamoji tuščia eilutė (`\n\n`) neįterpiama, jei kodo blokas yra pačiame failo gale – pakanka vieno naujos eilutės simbolio (`\n`).

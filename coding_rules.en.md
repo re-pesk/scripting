@@ -4,7 +4,7 @@
 
 # Shell Coding Rules
 
-## 1. Syntax, Formatting & Code Style
+## 1. Syntax & Code Style
 
 - **Symmetrical `case` Pattern Parentheses:**
   - All `case` patterns MUST be wrapped in symmetrical parentheses: `(pattern)` instead of the asymmetric `pattern)`.
@@ -119,15 +119,6 @@
     esac
     ```
 
-- **End of File (EOF) Newline Rule:**
-  - Every file (both shell scripts and Markdown documents) MUST end with strictly a single trailing newline character (`\n`), ensuring no missing newlines and no extra trailing blank lines (`\n\n`).
-
-- **Markdown Blank Line Rule:**
-  - Always leave a blank line immediately before and immediately after every Markdown heading and fenced code block (delimited by `` ``` ``).
-  - **Exceptions:**
-    - Do not insert a leading blank line if the heading or fenced code block is at the very first line of the file.
-    - Do not insert a trailing blank line (`\n\n`) if a fenced code block is at the very end of the file; a single trailing newline (`\n`) is sufficient.
-
 ## 2. Argument Parsing Rules
 
 - **Flag Evaluation Before Positional Arguments:**
@@ -226,3 +217,14 @@
         ;;
     esac
     ```
+
+## 3. File Formatting
+
+- **End of File (EOF) Newline Rule:**
+  - Every file (both shell scripts and Markdown documents) MUST end with strictly a single trailing newline character (`\n`), ensuring no missing newlines and no extra trailing blank lines (`\n\n`).
+
+- **Markdown Blank Line Rule:**
+  - Always leave a blank line immediately before and immediately after every Markdown heading and fenced code block (delimited by `` ``` ``).
+  - **Exceptions:**
+    - Do not insert a leading blank line if the heading or fenced code block is at the very first line of the file.
+    - Do not insert a trailing blank line (`\n\n`) if a fenced code block is at the very end of the file; a single trailing newline (`\n`) is sufficient.
