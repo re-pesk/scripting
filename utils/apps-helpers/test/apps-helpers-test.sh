@@ -2,6 +2,8 @@
 # shellcheck shell=sh
 # shellcheck disable=SC2034,SC2317
 
+DEBUG=0
+
 # ==============================================================================
 # Failas:      test/apps-lib-test.sh
 # Aprašymas:   Automatiniai testai funkcijoms check_apps_lib_var ir check_lib.
@@ -13,12 +15,19 @@
 # Pagalbinė funkcija lokalizuotiems pranešimams (LT / EN)
 # Helper function for localized messages (LT / EN)
 # ==============================================================================
-_lang_msg() {
-  case "${LANG%.*}" in
-    (lt_LT) printf '%s' "$1" ;;
-    (*)     printf '%s' "$2" ;;
-  esac
-}
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
+# Internal helper function for test runner localization
+case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+  (*function*) ;;
+  (*)
+    _lang_msg() {
+      case "${LANG%.*}" in
+        (lt_LT) printf '%b' "$1" ;;
+        (*)     printf '%b' "$2" ;;
+      esac
+    }
+    ;;
+esac
 
 # Nustatomas fizinis testų katalogas ir bibliotekos katalogas
 # Determine the physical test directory and the library directory
@@ -32,9 +41,8 @@ TESTED_LIB="${PROJECT_LIB_DIR}/apps-helpers.sh"
 
 if [ ! -f "${TESTED_LIB}" ]; then
   # shellcheck disable=SC2059
-  printf "$(_lang_msg \
-    "Klaida: Testuojamas failas '%s' nerastas!\n" \
-    "Error: Test file '%s' not found!\n")" "${TESTED_LIB}" >&2
+  _lang_msg "\nKLAIDA! Testuojamas failas '${TESTED_LIB}' nerastas!\n" \
+            "\nERROR! Test file '${TESTED_LIB}' not found!\n" >&2
   exit 1
 fi
 
@@ -69,33 +77,29 @@ run_test() {
 
   if [ "${actual_exit}" -ne "${expected_exit}" ]; then
     # shellcheck disable=SC2059
-    printf "$(_lang_msg "[NEPAVYKO] %s\n" "[FAILED] %s\n")" "${test_name}"
+    _lang_msg "[NEPAVYKO] ${test_name}\n" "[FAILED] ${test_name}\n" >&2
     # shellcheck disable=SC2059
-    printf "$(_lang_msg \
-      "  Tikėtasi kodo: %s, Gauta: %s\n" \
-      "  Expected exit: %s, Actual: %s\n")" "${expected_exit}" "${actual_exit}"
+    _lang_msg "  Tikėtasi kodo: ${expected_exit}, Gauta: ${actual_exit}\n" \
+              "  Expected exit: ${expected_exit}, Actual: ${actual_exit}\n" >&2 
     # shellcheck disable=SC2059
-    printf "$(_lang_msg \
-      "  Išvestis: %s\n" \
-      "  Output: %s\n")" "${output}"
+    _lang_msg "  Išvestis: ${output}\n" \
+              "  Output: ${output}\n" >&2
     TESTS_FAILED=$((TESTS_FAILED + 1))
     return
   fi
 
   if [ -n "${expected_msg}" ]; then
     case "${output}" in
-      *"${expected_msg}"*) ;;
-      *)
+      (*"${expected_msg}"*) ;;
+      (*)
         # shellcheck disable=SC2059
-        printf "$(_lang_msg "[NEPAVYKO] %s\n" "[FAILED] %s\n")" "${test_name}"
+        _lang_msg "[NEPAVYKO] ${test_name}\n" "[FAILED] ${test_name}\n" >&2
         # shellcheck disable=SC2059
-        printf "$(_lang_msg \
-          "  Tikėtasi teksto: '%s'\n" \
-          "  Expected substring: '%s'\n")" "${expected_msg}"
+        _lang_msg "  Tikėtasi teksto: '${expected_msg}'\n" \
+                  "  Expected substring: '${expected_msg}'\n" >&2
         # shellcheck disable=SC2059
-        printf "$(_lang_msg \
-          "  Gauta išvestis: '%s'\n" \
-          "  Actual output: '%s'\n")" "${output}"
+        _lang_msg "  Gauta išvestis: '${output}'\n" \
+                  "  Actual output: '${output}'\n" >&2
         TESTS_FAILED=$((TESTS_FAILED + 1))
         return
         ;;
@@ -103,15 +107,15 @@ run_test() {
   fi
 
   # shellcheck disable=SC2059
-  printf "$(_lang_msg "[PAVYKO]   %s\n" "[PASSED]   %s\n")" "${test_name}"
+  _lang_msg "[PAVYKO]   ${test_name}\n" "[PASSED]   ${test_name}\n" >&2
   TESTS_PASSED=$((TESTS_PASSED + 1))
 }
 
-printf '\n%s\n' "=================================================="
-_lang_msg \
+printf '\n%s\n' "==================================================" >&2
+printf '%s' "$(_lang_msg \
   "Pradedami lib/apps-lib.sh funkcijų testai..." \
-  "Starting lib/apps-lib.sh function tests..."
-printf '\n%s\n\n' "=================================================="
+  "Starting lib/apps-lib.sh function tests...")" >&2
+printf '\n%s\n\n' "==================================================" >&2
 
 # Paruošiami testiniai failai laikiname kataloge
 # Prepare dummy library files in the temporary directory
@@ -128,9 +132,9 @@ test_1_1() {
   LANG=C check_apps_lib_var
 }
 run_test "$(_lang_msg \
-  "check_apps_lib_var: APPS_LIB nenustatytas (EN)" \
-  "check_apps_lib_var: APPS_LIB unset (EN)")" \
-  1 "Error: Environment variable APPS_LIB is not set!" test_1_1
+  "check_apps_lib_var: APPS_LIB nenustatytas (EN)\n\n" \
+  "check_apps_lib_var: APPS_LIB unset (EN)\n\n")" \
+  1 "ERROR! Environment variable APPS_LIB is not set!" test_1_1
 
 # Testas 1.2: APPS_LIB nenustatytas (lietuvių k.)
 test_1_2() {
@@ -140,7 +144,7 @@ test_1_2() {
 run_test "$(_lang_msg \
   "check_apps_lib_var: APPS_LIB tuščias (LT)" \
   "check_apps_lib_var: APPS_LIB empty (LT)")" \
-  1 "Klaida: Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
+  1 "KLAIDA! Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
 
 # Testas 1.3: APPS_LIB nurodo neegzistuojantį katalogą (anglų k.)
 test_1_3() {
@@ -184,7 +188,7 @@ test_2_1() {
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (EN)" \
   "check_lib: No arguments provided (EN)")" \
-  1 "Error:" test_2_1
+  2 "ERROR!" test_2_1
 
 # Testas 2.2: Nepateiktas nė vienas argumentas (lietuvių k.)
 test_2_2() {
@@ -194,7 +198,7 @@ test_2_2() {
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (LT)" \
   "check_lib: No arguments provided (LT)")" \
-  1 "Klaida: Nepateiktas nė vienas bibliotekos pavadinimas!" test_2_2
+  2 "KLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!" test_2_2
 
 # Testas 2.3: Vienas failas egzistuoja
 test_2_3() {
@@ -240,14 +244,11 @@ run_test "$(_lang_msg \
 # Testų suvestinė / Test Summary
 # ==============================================================================
 printf '\n%s\n' "=================================================="
-# shellcheck disable=SC2059
-printf "$(_lang_msg \
-  "Rezultatai: Pavyko: %d, Nepavyko: %d\n" \
-  "Results: Passed: %d, Failed: %d\n")" "${TESTS_PASSED}" "${TESTS_FAILED}"
-printf '%s\n\n' "=================================================="
+printf '%s' \
+  "$(_lang_msg "Rezultatai: Pavyko: ${TESTS_PASSED}, Nepavyko: ${TESTS_FAILED}" \
+               "Results: Passed: ${TESTS_PASSED}, Failed: ${TESTS_FAILED}")" >&2
+printf '\n%s\n\n' "=================================================="
 
 if [ "${TESTS_FAILED}" -gt 0 ]; then
   exit 1
 fi
-
-exit 0
