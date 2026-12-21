@@ -19,7 +19,7 @@ esac
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
 running_script="$0"
-this_file_name='sh-init.sh'
+this_file_name='sh-helpers.sh'
 case "${running_script##*/}" in
   ("${this_file_name}")
     _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
@@ -28,9 +28,9 @@ case "${running_script##*/}" in
     ;;
 esac
 
-# Jeigu SH_INIT kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
-# If variable SH_INIT exists and is equal to "true", sourcing of file is terminated.
-if [ "${SH_INIT}" = "true" ]; then
+# Jeigu SH_HELPERS kintamasis sukurtas ir lygus "true", failo įterpimas nutraukiamas.
+# If variable SH_HELPERS exists and is equal to "true", sourcing of file is terminated.
+if [ "${SH_HELPERS}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
     _lang_msg "Saugiklis! Failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas.\n" \
               "Safeguard! File '${this_file_name}' has already been loaded. The loading was terminated.\n" >&2
@@ -39,7 +39,7 @@ if [ "${SH_INIT}" = "true" ]; then
 fi
 unset -v this_file_name running_script
 
-SH_INIT="true"
+SH_HELPERS="true"
 
 NL="
 "
@@ -285,7 +285,7 @@ file_exist() {
 #               1 - file executed directly
 #               2 - function error - missing arguments
 # Naudojimas / Usage:  
-#               is_script_sourced "$0" 'sh-init.sh' || return $? 2>/dev/null || exit $?
+#               is_script_sourced "$0" 'sh-helpers.sh' || return $? 2>/dev/null || exit $?
 # =====================================================================================
 is_script_sourced()(
   if [ "$#" -lt 2 ]; then

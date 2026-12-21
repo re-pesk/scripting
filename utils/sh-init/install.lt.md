@@ -4,9 +4,9 @@
 
 *Skaityti aprašymą: [lietuviškai](./readme.lt.md), [angliškai](./readme.en.md).*
 
-# `sh-init` diegimas
+# `sh-helpers` diegimas
 
-Šiame dokumente aprašoma, kaip įdiegti ir sukonfigūruoti `sh-init` projektą.
+Šiame dokumente aprašoma, kaip įdiegti ir sukonfigūruoti `sh-helpers` projektą.
 
 ---
 
@@ -16,12 +16,12 @@ Jeigu sistemoje įdiegtas paketas `app-launcher`, `APPS_LIB` turi būti jau suku
 
 ```sh
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
-  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-init
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-helpers
 
-  mkdir -p "${APPS_STORE}/sh-init/share/doc" && \
-    ln -frs "${APPS_STORE}/sh-init/"readme*.md "${APPS_STORE}/sh-init/share/doc/"
+  mkdir -p "${APPS_STORE}/sh-helpers/share/doc" && \
+    ln -frs "${APPS_STORE}/sh-helpers/"readme*.md "${APPS_STORE}/sh-helpers/share/doc/"
 
-  config-link "${APPS_STORE}/sh-init/lib/sh-init.sh" "${APPS_LIB}" "sh-init.sh"
+  config-link "${APPS_STORE}/sh-helpers/lib/sh-helpers.sh" "${APPS_LIB}" "sh-helpers.sh"
 ```
 
 Diegimas baigtas.
@@ -57,19 +57,19 @@ Jeigu `app-launcher` neįdiegtas, atlikite šiuos žingsnius:
     ```sh
       cd /katalogas/kuriame/bus/išskleistas/projektas 
       curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
-      | tar -xz --strip-components=2 -C . scripting-main/utils/sh-init
+      | tar -xz --strip-components=2 -C . scripting-main/utils/sh-helpers
     ```
 
-2. Pereikite į `sh-init` projekto šakninį katalogą:
+2. Pereikite į `sh-helpers` projekto šakninį katalogą:
 
     ```sh
-       cd sh-init
+       cd sh-helpers
     ```
 
 3. Sukurkite simbolinę nuorodą su santykiniu keliu:
 
     ```sh
-       ln -frs "$(pwd -P)/lib/sh-init.sh" "${APPS_LIB}/"
+       ln -frs "$(pwd -P)/lib/sh-helpers.sh" "${APPS_LIB}/"
     ```
 
 ## Diegimo patikrinimas
@@ -77,7 +77,7 @@ Jeigu `app-launcher` neįdiegtas, atlikite šiuos žingsnius:
 1. Patikrinkite, ar nuoroda sukurta teisingai ir nėra sugadinta:
 
     ```sh
-      ls -l "${APPS_LIB}/sh-init.sh"
+      ls -l "${APPS_LIB}/sh-helpers.sh"
     ```
 
 2. Paleiskite automatizuotus testus, kad įsitikintumėte, jog visi moduliai užsikrauna korektiškai:
@@ -85,13 +85,13 @@ Jeigu `app-launcher` neįdiegtas, atlikite šiuos žingsnius:
     * jeigu naudojamas `app-launcher`:
 
     ```sh
-      "${APPS_STORE}/sh-init/test/sh-init-test.sh"
+      "${APPS_STORE}/sh-helpers/test/sh-helpers-test.sh"
     ```
 
     * be `app-launcher`
 
     ```sh
-      /kelias/iki/sh-init/test/sh-init-test.sh
+      /kelias/iki/sh-helpers/test/sh-helpers-test.sh
     ```
 
 ## Išdiegimas
@@ -101,7 +101,7 @@ Norėdami pašalinti biblioteką iš sistemos
 1. ištrinkite simbolinę nuorodą iš `$APPS_LIB` katalogo
 
     ```sh
-      rm -f "${APPS_LIB}/sh-init.sh"
+      rm -f "${APPS_LIB}/sh-helpers.sh"
     ```
 
 2. pašalinkite bibliotekos katalogą:
@@ -109,11 +109,11 @@ Norėdami pašalinti biblioteką iš sistemos
     * jeigu naudojamas `app-launcher`:
 
     ```sh
-      rm -rf -- "${APPS_STORE}/sh-init/"
+      rm -rf -- "${APPS_STORE}/sh-helpers/"
     ```
 
     * be `app-launcher`
 
     ```sh
-      rm -rf -- /kelias/iki/sh-init
+      rm -rf -- /kelias/iki/sh-helpers
     ```

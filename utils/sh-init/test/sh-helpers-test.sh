@@ -3,8 +3,8 @@
 
 DEBUG=1
 
-# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui (veikia dar prieš įkeliant sh-init.sh)
-# Internal helper function for test runner localization (works before sh-init.sh is sourced)
+# Vidinė pagalbinė funkcija testų pranešimų lokalizavimui (veikia dar prieš įkeliant 'sh-helpers.sh')
+# Internal helper function for test runner localization (works before 'sh-helpers.sh' is sourced)
 case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
   (*function*) ;;
   (*)
@@ -25,7 +25,7 @@ case "$0" in
 esac
 PROJECT_LIB_DIR="$(cd -P -- "${PROJECT_TEST_DIR}/../lib" && pwd -P)"
 
-TESTED_LIB="${PROJECT_LIB_DIR}/sh-init.sh"
+TESTED_LIB="${PROJECT_LIB_DIR}/sh-helpers.sh"
 
 if [ ! -f "${TESTED_LIB}" ]; then
   printf '%s: %s\n' \
@@ -119,20 +119,20 @@ case "${out}" in
 esac
 
 printf '\n=== %s ===\n\n' \
-  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_INIT) testai" "2. Library Sourcing & Guard (SH_INIT) Tests")"
+  "$(_lang_msg "2. Bibliotekos įkėlimo ir saugiklio (SH_HELPERS) testai" "2. Library Sourcing & Guard (SH_HELPERS) Tests")"
 
-SH_INIT=""
+SH_HELPERS=""
 assert_equal \
-  "$(_lang_msg "SH_INIT kintamasis nelygus 'true'" \
-    "SH_INIT variable is not set to 'true'")" \
-  "" "${SH_INIT}"
+  "$(_lang_msg "SH_HELPERS kintamasis nelygus 'true'" \
+    "SH_HELPERS variable is not set to 'true'")" \
+  "" "${SH_HELPERS}"
 
 . "${TESTED_LIB}"
 
 assert_equal \
-  "$(_lang_msg "SH_INIT kintamasis nustatytas į 'true'" \
-    "SH_INIT variable is set to 'true'")" \
-  "true" "${SH_INIT}"
+  "$(_lang_msg "SH_HELPERS kintamasis nustatytas į 'true'" \
+    "SH_HELPERS variable is set to 'true'")" \
+  "true" "${SH_HELPERS}"
 
 out=$(DEBUG=1 LANG="lt_LT.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
@@ -143,7 +143,7 @@ assert_status \
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (lt_LT)" \
     "Re-sourcing DEBUG message (lt_LT)")" \
-  "Saugiklis! Failas 'sh-init.sh' jau įkeltas. Įkėlimas nutrauktas." "${out}"
+  "Saugiklis! Failas 'sh-helpers.sh' jau įkeltas. Įkėlimas nutrauktas." "${out}"
 
 out=$(DEBUG=1 LANG="en_US.UTF-8" . "${TESTED_LIB}" 2>&1)
 exit_code=$?
@@ -154,7 +154,7 @@ assert_status \
 assert_equal \
   "$(_lang_msg "Pakartotinio įkėlimo DEBUG pranešimas (en_US)" \
     "Re-sourcing DEBUG message (en_US)")" \
-  "Safeguard! File 'sh-init.sh' has already been loaded. The loading was terminated." "${out}"
+  "Safeguard! File 'sh-helpers.sh' has already been loaded. The loading was terminated." "${out}"
 
 printf '\n=== %s ===\n\n' \
   "$(_lang_msg "3. Funkcijos 'lang_msg' testai" "3. 'lang_msg' Function Tests")"
@@ -324,7 +324,7 @@ assert_equal \
 
 # Atvejis 3: Patikrinimas, ar veikia su pačia lang_msg funkcija
 # Case 3: Check if it detects the already loaded lang_msg function
-out=$(LANG="en_US.UTF-8" function_exist "sh-init.sh" "lang_msg" 2>&1)
+out=$(LANG="en_US.UTF-8" function_exist "sh-helpers.sh" "lang_msg" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "function_exist: aptinka jau įkeltą 'lang_msg' funkciją (kodas 1)" \
@@ -377,21 +377,21 @@ assert_equal \
     "file_exist: existing files produce no output")" \
   "" "${out}"
 
-out=$(file_exist --dir="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+out=$(file_exist --dir="${PROJECT_LIB_DIR}" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "file_exist: --dir= su esamu failu grąžina kodą 0" \
     "file_exist: --dir= with existing file returns exit code 0")" \
   0 "${exit_code}"
 
-out=$(file_exist -dir="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+out=$(file_exist -dir="${PROJECT_LIB_DIR}" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "file_exist: -dir= su esamu failu grąžina kodą 0" \
     "file_exist: -dir= with existing file returns exit code 0")" \
   0 "${exit_code}"
 
-out=$(file_exist -d="${PROJECT_LIB_DIR}" "sh-init.sh" 2>&1)
+out=$(file_exist -d="${PROJECT_LIB_DIR}" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "file_exist: -d= su esamu failu grąžina kodą 0" \
@@ -411,7 +411,7 @@ assert_equal \
     "file_exist: missing file error message (lt_LT)")" \
   "KLAIDA! Failas '/neegzistuojantis/failas.sh' nerastas arba neperskaitomas!" "${out}"
 
-out=$(LANG="en_US.UTF-8" file_exist -d="${PROJECT_LIB_DIR}" "sh-init.sh" "nerastas.sh" 2>&1)
+out=$(LANG="en_US.UTF-8" file_exist -d="${PROJECT_LIB_DIR}" "sh-helpers.sh" "nerastas.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "file_exist: vienas iš kelių failų nerastas (en_US) grąžina kodą 1" \
@@ -427,7 +427,7 @@ printf '\n=== %s ===\n\n' \
 
 # 6.1 Scenarijus įterptas kaip biblioteka ($0 nesutampa su bibliotekos pavadinimu)
 # 6.1 Script is sourced as a library ($0 does not match library name)
-out=$(is_script_sourced "/usr/local/bin/main-app.sh" "sh-init.sh" 2>&1)
+out=$(is_script_sourced "/usr/local/bin/main-app.sh" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "is_script_sourced: įterptas failas grąžina kodą 0" \
@@ -440,7 +440,7 @@ assert_equal \
 
 # 6.2 Nepakanka argumentų (grąžina kodą 1)
 # 6.2 Insufficient arguments (returns exit code 1)
-out=$(LANG="lt_LT.UTF-8" is_script_sourced "sh-init.sh" 2>&1)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "is_script_sourced: per mažai argumentų (lt_LT) grąžina kodą 2" \
@@ -464,7 +464,7 @@ assert_equal \
 
 # 6.3 Tiesioginis vykdymas ($0 sutampa su bibliotekos pavadinimu, grąžina kodą 2)
 # 6.3 Direct execution ($0 matches library name, returns exit code 2)
-out=$(LANG="lt_LT.UTF-8" is_script_sourced "./lib/sh-init.sh" "sh-init.sh" 2>&1)
+out=$(LANG="lt_LT.UTF-8" is_script_sourced "./lib/sh-helpers.sh" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (lt_LT) grąžina kodą 1" \
@@ -481,7 +481,7 @@ case "${out}" in
     ;;
 esac
 
-out=$(LANG="en_US.UTF-8" is_script_sourced "sh-init.sh" "sh-init.sh" 2>&1)
+out=$(LANG="en_US.UTF-8" is_script_sourced "sh-helpers.sh" "sh-helpers.sh" 2>&1)
 exit_code=$?
 assert_status \
   "$(_lang_msg "is_script_sourced: tiesioginis vykdymas (en_US) grąžina kodą 1" \
