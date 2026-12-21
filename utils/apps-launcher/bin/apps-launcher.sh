@@ -16,23 +16,39 @@ fi
 # Get the symlink name used to invoke this script 
 # (removes path, leaves only filename)
 CALLED_AS=$(basename "$0")
-CONFIG_FILE="${APPS_HOME}/.apps_paths.conf"
+
+# Jeigu 'APPS_STORE' kataloge yra pakatalogis su tokiu pavadinimu kaip simbolinės nuorodos
+# pavadinimas, o jo pakatalogyje 'bin' yra vykdomasis failas su tokiu pavadinimu,
+# failas paleidžiamas ir scenarijaus vykdymas baigiamas
+# If the 'APPS_STORE' directory contains a subdirectory with the same name as the name
+# of the symbolic link, and its subdirectory 'bin' contains an executable file with the same name,
+# run that file and exit this script 
+if [ -x "${APPS_STORE}/${CALLED_AS}/bin/${CALLED_AS}" ]; then
+  REAL_EXE="${APPS_STORE}/${CALLED_AS}/bin/${CALLED_AS}"
+  if [ -d "${APPS_STORE}/${CALLED_AS}/lib" ]; then
+    export LD_LIBRARY_PATH="${APPS_STORE}/${CALLED_AS}:${APPS_STORE}/${CALLED_AS}/lib:${LD_LIBRARY_PATH}"
+  fi
+  exec "${REAL_EXE}" "$@"
+  exit 0
+fi
+
+: "${APPS_PATHS_CONF:="${APPS_HOME}/.apps_paths.conf"}"
 
 # Check if the configuration file exists
-if [ ! -f "${CONFIG_FILE}" ]; then
-  _lang_msg "KLAIDA! Konfiguracijos failo ${CONFIG_FILE} rasti nepavyko.\n" \
-            "ERROR! Configuration file ${CONFIG_FILE} not found.\n" >&2
+if [ ! -f "${APPS_PATHS_CONF}" ]; then
+  _lang_msg "KLAIDA! Konfiguracijos failo ${APPS_PATHS_CONF} rasti nepavyko.\n" \
+            "ERROR! Configuration file ${APPS_PATHS_CONF} not found.\n" >&2
   exit 1
 fi
 
 # Išskiriama konfigūracijos failo eilutė, atitinkanti komandos pavadinimą
 # Extract the configuration line corresponding to the command name
-CONF_LINE=$(grep "^${CALLED_AS}=" "${CONFIG_FILE}" | cut -d'=' -f2)
+CONF_LINE=$(grep "^${CALLED_AS}=" "${APPS_PATHS_CONF}" | cut -d'=' -f2)
 
 # Check if the command mapping exists in the configuration file
 if [ -z "${CONF_LINE}" ]; then
-  _lang_msg "KLAIDA! Komandos '${CALLED_AS}' įrašo ${CONFIG_FILE} faile nėra.\n" \
-            "ERROR! Command '${CALLED_AS}' record is not exist in ${CONFIG_FILE}.\n" >&2
+  _lang_msg "KLAIDA! Komandos '${CALLED_AS}' įrašo '${APPS_PATHS_CONF}' faile nėra.\n" \
+            "ERROR! Command '${CALLED_AS}' record is not exist in '${APPS_PATHS_CONF}'.\n" >&2
   exit 1
 fi
 
