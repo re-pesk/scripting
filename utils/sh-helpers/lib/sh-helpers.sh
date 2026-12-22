@@ -1,5 +1,7 @@
 # shellcheck shell=sh
 
+CURRENT_FILE='sh-helpers.sh'
+
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
 # Internal helper function for test runner localization
 case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
@@ -18,12 +20,11 @@ esac
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-running_script="$0"
-this_file_name='sh-helpers.sh'
-case "${running_script##*/}" in
-  ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
-              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
+RUNNING_SCRIPT="$0"
+case "${RUNNING_SCRIPT##*/}" in
+  ("${CURRENT_FILE}")
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${RUNNING_SCRIPT}\n" \
+              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${RUNNING_SCRIPT}\n" >&2
     exit 1
     ;;
 esac
@@ -32,12 +33,13 @@ esac
 # If variable SH_HELPERS exists and is equal to "true", sourcing of file is terminated.
 if [ "${SH_HELPERS}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis! Failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas.\n" \
-              "Safeguard! File '${this_file_name}' has already been loaded. The loading was terminated.\n" >&2
+    _lang_msg "Saugiklis! Failas '${CURRENT_FILE}' jau įkeltas. Įkėlimas nutrauktas.\n" \
+              "Safeguard! File '${CURRENT_FILE}' has already been loaded. The loading was terminated.\n" >&2
   fi
-  return 0 2>/dev/null || exit 1
+  return 0 2>/dev/null || exit 0
 fi
-unset -v this_file_name running_script
+
+unset -v CURRENT_FILE RUNNING_SCRIPT
 
 SH_HELPERS="true"
 
@@ -193,11 +195,8 @@ function_exist() {
   func_list=""
 
   for func_name in "$@"; do
-    IFS= read -r first_line <<STR
-$(LC_ALL=C type "${func_name}" 2>/dev/null)
-STR
-    case "${first_line}" in
-      ( "${func_name}"*"function" )
+    case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
+      ( "${func_name} is a function"* )
         func_list="${func_list}${func_list:+", "}'${func_name}'"
         failed=$((failed + 1))
         ;;
