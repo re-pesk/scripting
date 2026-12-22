@@ -4,7 +4,7 @@
 
 *Diegimo instrukcijos: [lietuviškai](./install.lt.md), [angliškai](./install.en.md).*
 
-# sh-init.sh
+# sh-helpers.sh
 
 POSIX `sh` suderinama pagalbinė apvalkalo (shell) biblioteka, skirta daugiakalbių pranešimų atvaizdavimui bei formatavimui, funkcijų vardų konfliktų prevencijai ir būtinų bibliotekos failų tikrinimui.
 
@@ -13,9 +13,9 @@ POSIX `sh` suderinama pagalbinė apvalkalo (shell) biblioteka, skirta daugiakalb
 ```text
 .
 ├── lib/
-│   └── sh-init.sh         # Pagrindinis bibliotekos failas
+│   └── sh-helpers.sh         # Pagrindinis bibliotekos failas
 ├── tests/
-│   └── sh-init-test.sh    # Automatinių testų rinkinys
+│   └── sh-helpers-test.sh    # Automatinių testų rinkinys
 ├── install.en.md          # Diegimo instrukcijos anglų kalba
 ├── install.lt.md          # Diegimo instrukcijos lietuvių kalba
 ├── readme.en.md           # Dokumentacija anglų kalba
@@ -24,7 +24,7 @@ POSIX `sh` suderinama pagalbinė apvalkalo (shell) biblioteka, skirta daugiakalb
 
 ## Savybės
 
-* **Pakartotinio įkėlimo ir tiesioginio vykdymo apsauga:** Naudoja aplinkos kintamąjį `SH_INIT_LOADED`, kad biblioteka nebūtų įterpta kelis kartus, ir blokuoja tiesioginį failo paleidimą.
+* **Pakartotinio įkėlimo ir tiesioginio vykdymo apsauga:** Naudoja aplinkos kintamąjį `SH_HELPERS`, kad biblioteka nebūtų įterpta kelis kartus, ir blokuoja tiesioginį failo paleidimą.
 * **Lokalizuoti pranešimai (`lang_msg`):** Automatiškai parenka tekstą pagal `--lang=`, `-lang=`, `-l=` parametrą arba sistemos `$LANG` kintamąjį su atsargine paieškos grandine (`<kalba>=` -> `en_US=` -> `*=`) ir `printf` šablonų palaikymu.
 * **Funkcijų perrašymo kontrolė (`function_exist`):** Patikrina, ar funkcija jau deklaruota dabartinėje aplinkoje, ir įspėja apie galimą konfliktą.
 * **Failų prieinamumo patikra (`file_exist`):** Patikrina, ar vienas ar keli nurodyti failai egzistuoja ir yra nuskaitomi, palaikant neprivalomą bazinio katalogo parametrą.
@@ -39,13 +39,13 @@ Išsamias diegimo ir konfigūravimo instrukcijas rasite dokumente [install.lt.md
 ```sh
 #!/bin/sh
 
-. ./lib/sh-init.sh
+. ./lib/sh-helpers.sh
 ```
 
 Jei norite matyti derinimui skirtus pranešimus apie pakartotinį failo įkėlimą, prieš įterpdami nustatykite `DEBUG=1`:
 
 ```sh
-DEBUG=1 . ./lib/sh-init.sh
+DEBUG=1 . ./lib/sh-helpers.sh
 ```
 
 ## Funkcijų aprašymas
@@ -128,9 +128,9 @@ is_script_sourced "$0" 'mano-biblioteka.sh' || return $? 2>/dev/null || exit $?
 Testų rinkinys automatiškai prisitaiko prie aktyvios `$LANG` lokalės (`lt_LT` arba `en_US`). Norėdami paleisti testus:
 
 ```sh
-chmod +x ./tests/sh-init-test.sh
-./tests/sh-init-test.sh
+chmod +x ./tests/sh-helpers-test.sh
+./tests/sh-helpers-test.sh
 
 # Arba nurodant konkrečią kalbą:
-LANG="en_US.UTF-8" ./tests/sh-init-test.sh
+LANG="en_US.UTF-8" ./tests/sh-helpers-test.sh
 ```

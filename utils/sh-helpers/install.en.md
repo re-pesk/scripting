@@ -1,12 +1,12 @@
 [\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
 
-*[In Lithuanian](./install.lt.md)*
+*[Lithuanian](./install.lt.md)*
 
 *Read description: [in Lithuanian](./readme.lt.md), [in English](./readme.en.md).*
 
-# Installing `sh-init`
+# Installing `sh-helpers`
 
-This document describes how to install and configure the `sh-init` project.
+This document describes how to install and configure the `sh-helpers` library.
 
 ---
 
@@ -16,12 +16,12 @@ If the `app-launcher` package is installed on your system, `APPS_LIB` should alr
 
 ```sh
   curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
-  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-init
+  | tar -xz --strip-components=2 -C "${APPS_STORE}" scripting-main/utils/sh-helpers
   
-  mkdir -p "${APPS_STORE}/sh-init/share/doc" && \
-    ln -frs "${APPS_STORE}/sh-init/"readme*.md "${APPS_STORE}/sh-init/share/doc/"
+  mkdir -p "${APPS_STORE}/sh-helpers/share/doc" && \
+    ln -frs "${APPS_STORE}/sh-helpers/"readme*.md "${APPS_STORE}/sh-helpers/share/doc/"
   
-  config-link "${APPS_STORE}/sh-init/lib/sh-init.sh" "${APPS_LIB}" "sh-init.sh"
+  config-link "${APPS_STORE}/sh-helpers/lib/sh-helpers.sh" "${APPS_LIB}" "sh-helpers.sh"
 ```
 
 Installation is complete.
@@ -52,24 +52,24 @@ If `app-launcher` is not installed, follow these steps:
 
 ### 2. Extracting Files and Creating a Symbolic Link
 
-1. Navigate to the directory where the project directories and files will be extracted. Download and extract the project:
+1. Navigate to the directory where the library directories and files will be extracted. Download and extract the library:
 
     ```sh
-      cd /directory/where/project/will/be/extracted 
+      cd /directory/where/library/will/be/extracted 
       curl -sSLo - "https://github.com" \
-      | tar -xz --strip-components=2 -C . scripting-main/utils/sh-init
+      | tar -xz --strip-components=2 -C . scripting-main/utils/sh-helpers
     ```
 
-2. Navigate to the `sh-init` project root directory:
+2. Navigate to the `sh-helpers` library root directory:
 
     ```sh
-       cd sh-init
+       cd sh-helpers
     ```
 
 3. Create a symbolic link using a relative path:
 
     ```sh
-       ln -frs "$(pwd -P)/lib/sh-init.sh" "${APPS_LIB}/"
+       ln -frs "$(pwd -P)/lib/sh-helpers.sh" "${APPS_LIB}/"
     ```
 
 ## Verifying the Installation
@@ -77,7 +77,7 @@ If `app-launcher` is not installed, follow these steps:
 1. Check if the link was created properly and is not broken:
 
     ```sh
-      ls -l "${APPS_LIB}/sh-init.sh"
+      ls -l "${APPS_LIB}/sh-helpers.sh"
     ```
 
 2. Run the automated tests to ensure all modules load correctly:
@@ -85,13 +85,13 @@ If `app-launcher` is not installed, follow these steps:
     * if using `app-launcher`:
 
     ```sh
-      "${APPS_STORE}/sh-init/test/sh-init-test.sh"
+      "${APPS_STORE}/sh-helpers/test/sh-helpers-test.sh"
     ```
 
     * without `app-launcher`:
 
     ```sh
-      /path/to/sh-init/test/sh-init-test.sh
+      /path/to/sh-helpers/test/sh-helpers-test.sh
     ```
 
 ## Uninstallation
@@ -101,7 +101,7 @@ To remove the library from your system:
 1. Delete the symbolic link from the `$APPS_LIB` directory:
 
     ```sh
-      rm -f "${APPS_LIB}/sh-init.sh"
+      rm -f "${APPS_LIB}/sh-helpers.sh"
     ```
 
 2. Remove the library directory:
@@ -109,11 +109,11 @@ To remove the library from your system:
     * if using `app-launcher`:
 
     ```sh
-      rm -rf -- "${APPS_STORE}/sh-init/"
+      rm -rf -- "${APPS_STORE}/sh-helpers/"
     ```
 
     * without `app-launcher`:
 
     ```sh
-      rm -rf -- /path/to/sh-init
+      rm -rf -- /path/to/sh-helpers
     ```

@@ -4,7 +4,7 @@
 
 *Installation instructions: [in Lithuanian](./install.lt.md), [in English](./install.en.md).*
 
-# sh-init.sh
+# sh-helpers.sh
 
 A POSIX `sh`-compatible helper library for localized message formatting, function namespace collision prevention, and required library file validation.
 
@@ -13,9 +13,9 @@ A POSIX `sh`-compatible helper library for localized message formatting, functio
 ```text
 .
 ├── lib/
-│   └── sh-init.sh         # Main library file
+│   └── sh-helpers.sh         # Main library file
 ├── tests/
-│   └── sh-init-test.sh    # Automated test suite
+│   └── sh-helpers-test.sh    # Automated test suite
 ├── install.en.md          # Installation instructions in English
 ├── install.lt.md          # Installation instructions in Lithuanian
 ├── readme.en.md           # Documentation in English
@@ -24,7 +24,7 @@ A POSIX `sh`-compatible helper library for localized message formatting, functio
 
 ## Features
 
-* **Include & Direct Execution Guards:** Uses the `SH_INIT_LOADED` environment variable to prevent duplicate sourcing and blocks direct execution of the library file.
+* **Include & Direct Execution Guards:** Uses the `SH_HELPERS` environment variable to prevent duplicate sourcing and blocks direct execution of the library file.
 * **Localized Messages (`lang_msg`):** Automatically selects strings matching `--lang=`, `-lang=`, `-l=`, or the system `$LANG` variable with a fallback chain (`<locale>=` -> `en_US=` -> `*=`) and `printf` template support.
 * **Function Overwrite Control (`function_exist`):** Checks whether a function is already defined in the current environment and warns about potential conflicts.
 * **File Availability Check (`file_exist`):** Verifies that one or more specified files exist and are readable, supporting an optional base directory flag.
@@ -39,13 +39,13 @@ This file is a **library** and must not be executed directly. Source it into you
 ```sh
 #!/bin/sh
 
-. ./lib/sh-init.sh
+. ./lib/sh-helpers.sh
 ```
 
 To see debug messages when duplicate sourcing is prevented, set `DEBUG=1` before sourcing:
 
 ```sh
-DEBUG=1 . ./lib/sh-init.sh
+DEBUG=1 . ./lib/sh-helpers.sh
 ```
 
 ## API Reference
@@ -128,9 +128,9 @@ is_script_sourced "$0" 'mano-biblioteka.sh' || return $? 2>/dev/null || exit $?
 The test suite automatically adapts to the active `$LANG` locale (`lt_LT` or `en_US`). To run the tests:
 
 ```sh
-chmod +x ./tests/sh-init-test.sh
-./tests/sh-init-test.sh
+chmod +x ./tests/sh-helpers-test.sh
+./tests/sh-helpers-test.sh
 
 # Or specify a particular language:
-LANG="lt_LT.UTF-8" ./tests/sh-init-test.sh
+LANG="lt_LT.UTF-8" ./tests/sh-helpers-test.sh
 ```
