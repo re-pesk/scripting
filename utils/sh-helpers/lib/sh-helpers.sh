@@ -41,6 +41,7 @@ unset -v this_file_name running_script
 
 SH_HELPERS="true"
 
+RS="$(printf '\036')"
 NL="
 "
 
@@ -130,15 +131,12 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
   # 5. Jei liko argumentų po '--', užpildome printf šabloną
   # 5. If arguments remain after '--', format the printf template
   if [ $# -gt 0 ]; then
-    # shellcheck disable=SC2059
-    printf "${pattern}\n" "$@" | {
-      IFS= read -r pirma_eilute
-      printf "%s\n" "${pirma_eilute}"
-    }
+    result="$(printf "${pattern}${RS}" "$@")"
+    printf '%s\n' "${result%%"${RS}"*}"
     return 0
   fi
 
-  printf '%s\n' "${pattern}"
+  printf '%b\n' "${pattern}"
 )
 
 # ===============================================================================
