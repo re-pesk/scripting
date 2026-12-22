@@ -1,12 +1,12 @@
 [\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
 
-*[In Lithuanian](./install.lt.md)*
+*[Lithuanian](./install.lt.md)*
 
 *Read description: [in Lithuanian](./readme.lt.md), [in English](./readme.en.md).*
 
 # Installing `sh-helpers`
 
-This document describes how to install and configure the `sh-helpers` project.
+This document describes how to install and configure the `sh-helpers` library.
 
 ---
 
@@ -52,15 +52,15 @@ If `app-launcher` is not installed, follow these steps:
 
 ### 2. Extracting Files and Creating a Symbolic Link
 
-1. Navigate to the directory where the project directories and files will be extracted. Download and extract the project:
+1. Navigate to the directory where the library directories and files will be extracted. Download and extract the library:
 
     ```sh
-      cd /directory/where/project/will/be/extracted 
+      cd /directory/where/library/will/be/extracted 
       curl -sSLo - "https://github.com" \
       | tar -xz --strip-components=2 -C . scripting-main/utils/sh-helpers
     ```
 
-2. Navigate to the `sh-helpers` project root directory:
+2. Navigate to the `sh-helpers` library root directory:
 
     ```sh
        cd sh-helpers

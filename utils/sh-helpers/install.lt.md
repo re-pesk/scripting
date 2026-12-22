@@ -6,7 +6,7 @@
 
 # `sh-helpers` diegimas
 
-Šiame dokumente aprašoma, kaip įdiegti ir sukonfigūruoti `sh-helpers` projektą.
+Šiame dokumente aprašoma, kaip įdiegti ir sukonfigūruoti `sh-helpers` biblioteką.
 
 ---
 
@@ -52,15 +52,15 @@ Jeigu `app-launcher` neįdiegtas, atlikite šiuos žingsnius:
 
 ### 2. Failų išskleidimas ir simbolinės nuorodos kūrimas
 
-1. Pereikite į katalogą, kuriame bus išskleisti projekto katalogai su failais. Atsisiųskite ir išskleiskite projektą:
+1. Pereikite į katalogą, kuriame bus išskleisti bibliotekos katalogai su failais. Atsisiųskite ir išskleiskite biblioteką:
 
     ```sh
-      cd /katalogas/kuriame/bus/išskleistas/projektas 
+      cd /katalogas/kuriame/bus/išskleista/biblioteka 
       curl -sSLo - "https://github.com/re-pesk/scripting/archive/refs/heads/main.tar.gz" \
       | tar -xz --strip-components=2 -C . scripting-main/utils/sh-helpers
     ```
 
-2. Pereikite į `sh-helpers` projekto šakninį katalogą:
+2. Pereikite į `sh-helpers` bibliotekos šakninį katalogą:
 
     ```sh
        cd sh-helpers
