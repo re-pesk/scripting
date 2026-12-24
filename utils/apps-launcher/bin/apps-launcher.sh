@@ -36,8 +36,8 @@ fi
 
 # Check if the configuration file exists
 if [ ! -f "${APPS_PATHS_CONF}" ]; then
-  _lang_msg "KLAIDA! Konfiguracijos failo ${APPS_PATHS_CONF} rasti nepavyko.\n" \
-            "ERROR! Configuration file ${APPS_PATHS_CONF} not found.\n" >&2
+  _lang_msg "\nKLAIDA! Konfiguracijos failo ${APPS_PATHS_CONF} rasti nepavyko.\n\n" \
+            "\nERROR! Configuration file ${APPS_PATHS_CONF} not found.\n\n" >&2
   exit 1
 fi
 
@@ -47,8 +47,8 @@ CONF_LINE=$(grep "^${CALLED_AS}=" "${APPS_PATHS_CONF}" | cut -d'=' -f2)
 
 # Check if the command mapping exists in the configuration file
 if [ -z "${CONF_LINE}" ]; then
-  _lang_msg "KLAIDA! Komandos '${CALLED_AS}' įrašo '${APPS_PATHS_CONF}' faile nėra.\n" \
-            "ERROR! Command '${CALLED_AS}' record is not exist in '${APPS_PATHS_CONF}'.\n" >&2
+  _lang_msg "\nKLAIDA! Komandos '${CALLED_AS}' įrašo '${APPS_PATHS_CONF}' faile nėra.\n\n" \
+            "\nERROR! Command '${CALLED_AS}' record is not exist in '${APPS_PATHS_CONF}'.\n\n" >&2
   exit 1
 fi
 
@@ -76,8 +76,8 @@ fi
 # Verify that the target executable exists and has execution permissions
 REAL_EXE="${APP_DIR}/${EXE_NAME}"
 if [ ! -x "${REAL_EXE}" ]; then
-  _lang_msg "KLAIDA! Failas ${REAL_EXE} neegzistuoja arba nėra vykdomasis.\n" \
-            "ERROR! File ${REAL_EXE} does not exist or is not executable.\n" >&2
+  _lang_msg "\nKLAIDA! Failas ${REAL_EXE} neegzistuoja arba nėra vykdomasis.\n\n" \
+            "\nERROR! File ${REAL_EXE} does not exist or is not executable.\n\n" >&2
   exit 1
 fi
 
