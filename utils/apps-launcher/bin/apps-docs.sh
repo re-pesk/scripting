@@ -147,8 +147,8 @@ case "${MODE}" in
     elif [ -n "$(/usr/bin/man -w "${TARGET}")" ]; then
       exec /usr/bin/man "${TARGET}"
     else
-      _lang_msg "KLAIDA: 'man' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
-                "ERROR: 'man' documentation for package '${TARGET}' was not found.\n" >&2
+      _lang_msg "\nKLAIDA: 'man' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
+                "\nERROR: 'man' documentation for package '${TARGET}' was not found.\n" >&2
       echo ""
       exit 1
     fi
@@ -157,8 +157,8 @@ case "${MODE}" in
     # markdown režimas
     # markdown mode
     if [ -z "${MD_FILE}" ]; then
-      _lang_msg "KLAIDA: 'markdown' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
-                "ERROR: 'markdown' documentation for package '${TARGET}' was not found.\n" >&2
+      _lang_msg "\nKLAIDA: 'markdown' dokumentacijos paketui '${TARGET}' rasti nepavyko.\n" \
+                "\nERROR: 'markdown' documentation for package '${TARGET}' was not found.\n" >&2
       echo ""
       exit 1
     fi

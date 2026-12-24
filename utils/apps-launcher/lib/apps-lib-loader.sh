@@ -2,6 +2,8 @@
 # shellcheck source=/dev/null
 # shellcheck disable=SC2016,SC2317
 
+CURRENT_FILE='apps-lib-loader.sh'
+
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
 # Internal helper function for test runner localization
 _lang_msg() {
@@ -15,12 +17,11 @@ _lang_msg() {
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-running_script="$0"
-this_file_name='apps-lib-loader.sh'
-case "${running_script##*/}" in
-  ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}\n" \
-              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}\n" >&2
+RUNNING_SCRIPT="$0"
+case "${RUNNING_SCRIPT##*/}" in
+  ("${CURRENT_FILE}")
+    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${RUNNING_SCRIPT}\n" \
+              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${RUNNING_SCRIPT}\n" >&2
     exit 1
     ;;
 esac
@@ -29,13 +30,14 @@ esac
 # If variable APPS_LIB_LOADER exists and is equal to "true", sourcing of file is terminated.
 if [ "${APPS_LIB_LOADER}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis: failas '${this_file_name}' jau įkeltas. Įkėlimas nutrauktas.\n" \
-              "Safeguard: file '${this_file_name}' has already been loaded. The loading was terminated.\n" >&2
+    _lang_msg "Saugiklis: failas '${CURRENT_FILE}' jau įkeltas. Įkėlimas nutrauktas.\n" \
+              "Safeguard: file '${CURRENT_FILE}' has already been loaded. The loading was terminated.\n" >&2
   fi
   # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1
 fi
-unset -v this_file_name running_script
+
+unset -v CURRENT_FILE RUNNING_SCRIPT
 
 APPS_LIB_LOADER="true"
 

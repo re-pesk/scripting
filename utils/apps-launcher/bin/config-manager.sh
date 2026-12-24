@@ -37,6 +37,7 @@ _execute_help() {
 
   Pavyzdys:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"\${APPS_BIN}/apps-launcher\" \"\${APPS_BIN}\"
+
 " "
   Command:
     ${CALLED_AS} <config_file> <target_executable> <dest_dir>
@@ -50,6 +51,7 @@ _execute_help() {
 
   Example:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"\${APPS_BIN}/apps-launcher\" \"\${APPS_BIN}\"
+
 " >&2
       ;;
     (config-insert)
@@ -67,6 +69,7 @@ _execute_help() {
 
   Pavyzdys:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"apps-launcher=\${APPS_STORE}/apps-launcher/bin/:apps-launcher.sh\"
+
 " "
   Command:
     ${CALLED_AS} <path_to_config_file> <command=path[:executable]> [command2=path2 ...]
@@ -81,6 +84,7 @@ _execute_help() {
 
   Example:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"apps-launcher=\${APPS_STORE}/apps-launcher/bin/:apps-launcher.sh\"
+
 " >&2
       ;;
     (config-link)
@@ -97,6 +101,7 @@ _execute_help() {
 
   Pavyzdys:
     ${CALLED_AS} \"\${APPS_STORE}/apps-launcher/bin/apps-launcher.sh\" \"\${APPS_BIN}\" apps-launcher.sh apps-launcher
+
 " "
   Command:
     ${CALLED_AS} <target_executable> <destination_directory> <link_name> [link_name2 ...]
@@ -110,6 +115,7 @@ _execute_help() {
 
   Example:
     ${CALLED_AS} \"\${APPS_STORE}/apps-launcher/bin/apps-launcher.sh\" \"\${APPS_BIN}\" apps-launcher.sh apps-launcher
+
 " >&2
       ;;
     (config-manager.sh|config-manager)
@@ -134,6 +140,7 @@ _execute_help() {
   
   Aprašas:
     Vykdo nurodytą komandą su likusiais argumentais
+
 " "
   Usage:
     ${CALLED_AS} <options>
@@ -155,6 +162,7 @@ _execute_help() {
   
   Description:
     Executes the specified command with the remaining arguments
+
 " >&2
       ;;
     (config-remove)
@@ -172,6 +180,7 @@ _execute_help() {
 
   Pavyzdys: 
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"apps_launcher\"
+
 " "
   Command:
     ${CALLED_AS} <path_to_config_file> <command_name> [command_name2 ...]
@@ -186,6 +195,7 @@ _execute_help() {
 
   Example: 
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\" \"apps_launcher\"
+
 " >&2
       ;;
     (config-sort)
@@ -204,6 +214,7 @@ _execute_help() {
 
   Pavyzdys:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\"
+
 " "
   Command:
     ${CALLED_AS} <path_to_config_file>
@@ -219,6 +230,7 @@ _execute_help() {
 
   Example:
     ${CALLED_AS} \"\${APPS_PATHS_CONF}\"
+
 " >&2
       ;;
     (*)
@@ -352,13 +364,13 @@ config_apps_links() {
   # Neradus aktyvių komandų, išeinama iš scenarijaus
   # If no active commands are found, exit early
   if [ -z "${COMMAND_NAMES}" ]; then
-    _lang_msg "PASTABA: Faile ${FILE} aktyvių komandų nėra." \
-              "NOTICE! No active commands found in ${FILE}." >&2
+    _lang_msg "PASTABA: Faile ${FILE} aktyvių komandų nėra.\n" \
+              "NOTICE! No active commands found in ${FILE}.\n" >&2
     exit 0
   fi
 
-  _lang_msg "Generuojamos simbolinės nuorodos: ${COMMAND_NAMES}" \
-            "Generating symlinks for: ${COMMAND_NAMES}" >&2
+  _lang_msg "Generuojamos simbolinės nuorodos: ${COMMAND_NAMES}\n" \
+            "Generating symlinks for: ${COMMAND_NAMES}\n" >&2
 
   # Vykdomas „config-link“, nurodant paleidiklį, paskirties aplanką ir gautų komandų pavadinimus.
   # Execute config-link with the target launcher, destination folder, and all extracted command names
@@ -422,8 +434,8 @@ config_insert() {
     NEW_CMD=$(echo "${NEW_LINE}" | cut -d'=' -f1)
 
     if grep -Fxq "${NEW_LINE}" "${TMP_FILE}"; then
-      _lang_msg "PASTABA! Įrašas '${NEW_LINE}' jaus yra ir jis identiškas. Praleidžiama." \
-                "NOTICE! Record '${NEW_LINE}' already exists and is identical. Skipping." >&2
+      _lang_msg "PASTABA! Įrašas '${NEW_LINE}' jau yra ir jis identiškas. Praleidžiama.\n" \
+                "NOTICE! Record '${NEW_LINE}' already exists and is identical. Skipping.\n" >&2
       continue
     fi
 
@@ -434,7 +446,7 @@ config_insert() {
   Current: ${EXISTING_LINE}
   New:     ${NEW_LINE}" "Record for command '${NEW_CMD}' already exists with a different value:
   Current: ${EXISTING_LINE}
-  New:     ${NEW_LINE}" >&2
+  New:     ${NEW_LINE}\n" >&2
       echo -n "$(
         _lang_msg "Ar norite jį perrašyti? (y/N): " \
                   "Do you want to overwrite it? (y/N): "
@@ -442,8 +454,8 @@ config_insert() {
       read -r RESPONSE < /dev/tty
 
       if [[ ! "${RESPONSE}" =~ ^[Yy]$ ]]; then
-        _lang_msg "'${NEW_CMD}' atnaujinimas praleidžiamas." \
-                  "Skipping update for '${NEW_CMD}'." >&2
+        _lang_msg "'${NEW_CMD}' atnaujinimas praleidžiamas.\n" \
+                  "Skipping update for '${NEW_CMD}'.\n" >&2
         continue
       fi
 
@@ -453,8 +465,8 @@ config_insert() {
     fi
 
     echo "${NEW_LINE}" >> "${TMP_FILE}"
-    _lang_msg "'${NEW_CMD}' įrašas sėkmingai paruoštas." \
-              "Record for '${NEW_CMD}' successfully staged." >&2
+    _lang_msg "'${NEW_CMD}' įrašas sėkmingai paruoštas.\n" \
+              "Record for '${NEW_CMD}' successfully staged.\n" >&2
   done
 
   if ! mv "${TMP_FILE}" "$(basename "${TARGET_CONFIG}")"; then
@@ -466,13 +478,13 @@ config_insert() {
   fi
 
   cd "${ORIGINAL_PWD}" || exit 1
-  _lang_msg "Nauji įrašai sėkmingai įterpti. Pradedamas automatinis rūšiavimas..." \
-            "New entries successfully inserted. Starting automatic sorting..." >&2
+  _lang_msg "Nauji įrašai sėkmingai įterpti. Pradedamas automatinis rūšiavimas...\n" \
+            "New entries successfully inserted. Starting automatic sorting...\n" >&2
 
   # Perform sorting automatically without creating a second backup file
   _execute_sort "${TARGET_CONFIG}"
-  _lang_msg "Konfigūracijos failo atnaujinimas ir rūšiavimas sėkmingai baigtas." \
-            "Configuration update and sorting completed successfully." >&2
+  _lang_msg "Konfigūracijos failo atnaujinimas ir rūšiavimas sėkmingai baigtas.\n" \
+            "Configuration update and sorting completed successfully.\n" >&2
 }
 
 config_link() {
