@@ -1,6 +1,6 @@
 [\[&nbsp;&uarr;&nbsp;\]](../readme.en.md "Go toward the start page")
 
-*[In Lithuanian](./readme.lt.md)*
+*[Lithuanian](./readme.lt.md)*
 
 *Installation instructions: [in Lithuanian](./install.lt.md), [in English](./install.en.md).*
 
@@ -25,7 +25,7 @@ A POSIX `sh`-compatible helper library for localized message formatting, functio
 ## Features
 
 * **Include & Direct Execution Guards:** Uses the `SH_HELPERS` environment variable to prevent duplicate sourcing and blocks direct execution of the library file.
-* **Localized Messages (`lang_msg`):** Automatically selects strings matching `--lang=`, `-lang=`, `-l=`, or the system `$LANG` variable with a fallback chain (`<locale>=` -> `en_US=` -> `*=`) and `printf` template support.
+* **Localized Messages (`lang_msg`):** Automatically selects strings matching `--lang=`, `-lang=`, `-l=`, or the system `$LANG` variable with a fallback chain (`<locale>=` -> `*=`) and `printf` template support.
 * **Function Overwrite Control (`function_exist`):** Checks whether a function is already defined in the current environment and warns about potential conflicts.
 * **File Availability Check (`file_exist`):** Verifies that one or more specified files exist and are readable, supporting an optional base directory flag.
 * **Direct Execution Guard (`is_script_sourced`):** A guard function that verifies whether a script has been sourced as a library and blocks direct execution.
@@ -55,14 +55,14 @@ DEBUG=1 . ./lib/sh-helpers.sh
 Selects a message string or `printf` template matching the specified locale option or the `$LANG` environment variable.
 
 * **Locale Resolution:** If the first argument matches `--lang=*`, `-lang=*`, or `-l=*`, the specified locale is used. Otherwise, `$LANG` is used (defaulting to `en_US` if unset).
-* **Fallback Order:** If the target locale is not found, `lang_msg` looks for `en_US=` first, and if that is absent, falls back to the wildcard template `*=`. Returns exit code `1` if no match is found.
+* **Fallback Order:** If the target locale is not found, `lang_msg` falls back to the wildcard template `*=`. Returns exit code `1` if no match is found.
 * **Template Formatting:** All arguments after the `--` delimiter are passed to `printf` to populate the template. Only the first formatted line is output, preventing excess arguments from producing duplicate template lines.
 
 **Examples:**
 
 ```sh
 # 1. Using the \$LANG environment variable
-LANG="en_US.UTF-8" lang_msg "lt_LT=Operacija sėkminga" "en_US=Operation successful"
+LANG="en_US.UTF-8" lang_msg "lt_LT=Operacija sėkminga" "*=Operation successful"
 
 # 2. Explicitly specifying locale and a wildcard fallback (*=)
 lang_msg -l=fr_FR "lt_LT=Klaida" "*=Default error"

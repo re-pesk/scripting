@@ -30,8 +30,8 @@ esac
 # If variable APPS_LIB_LOADER exists and is equal to "true", sourcing of file is terminated.
 if [ "${APPS_LIB_LOADER}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis: failas '${CURRENT_FILE}' jau įkeltas. Įkėlimas nutrauktas.\n" \
-              "Safeguard: file '${CURRENT_FILE}' has already been loaded. The loading was terminated.\n" >&2
+    _lang_msg "PRANEŠIMAS! Failas '${CURRENT_FILE}' jau įterptas. Pakartotinis įterpimas nutrauktas.\n" \
+              "INFO! File '${CURRENT_FILE}' has already been sourced. Re-sourcing was terminated.\n" >&2
   fi
   # shellcheck disable=SC2317
   return 0 2>/dev/null || exit 1

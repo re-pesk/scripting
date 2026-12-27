@@ -1,12 +1,9 @@
 # shellcheck shell=sh
 
-CURRENT_FILE='sh-helpers.sh'
-
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
 # Internal helper function for test runner localization
-case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
-  (*function*) ;;
-  (*)
+case "$(command -v "_lang_msg")" in
+  ("") 
     _lang_msg() {
       case "${LANG%.*}" in
         (lt_LT) printf '%b' "$1" ;;
@@ -14,7 +11,11 @@ case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
       esac
     }
     ;;
+  (*)
+    ;;
 esac
+
+CURRENT_FILE='sh-helpers.sh'
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
@@ -23,8 +24,8 @@ esac
 RUNNING_SCRIPT="$0"
 case "${RUNNING_SCRIPT##*/}" in
   ("${CURRENT_FILE}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${RUNNING_SCRIPT}\n" \
-              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${RUNNING_SCRIPT}\n" >&2
+    _lang_msg "\nKLAIDA! Failas '${RUNNING_SCRIPT}' - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite ją kaip šaltinį:\n\n  '. ${RUNNING_SCRIPT}'\n\n" \
+              "\nERROR! File '${RUNNING_SCRIPT}' is a library and cannot be executed directly.\nPlease source it instead:\n\n  '. ${RUNNING_SCRIPT}'\n\n" >&2
     exit 1
     ;;
 esac
@@ -33,8 +34,8 @@ esac
 # If variable SH_HELPERS exists and is equal to "true", sourcing of file is terminated.
 if [ "${SH_HELPERS}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis! Failas '${CURRENT_FILE}' jau įkeltas. Įkėlimas nutrauktas.\n" \
-              "Safeguard! File '${CURRENT_FILE}' has already been loaded. The loading was terminated.\n" >&2
+    _lang_msg "\nPRANEŠIMAS! Failas '${CURRENT_FILE}' jau įterptas. Pakartotinis įterpimas nutrauktas.\n\n" \
+              "\nINFO! File '${CURRENT_FILE}' has already been sourced. Re-sourcing was terminated.\n\n" >&2
   fi
   return 0 2>/dev/null || exit 0
 fi
@@ -50,16 +51,16 @@ NL="
 # ==========================================================================================
 # Funkcija / Function: lang_msg
 # Aprašymas:   Išrenka pranešimą pagal --lang=*, -lang=*, -l=* arba $LANG reikšmę.
-#              Atsarginiai variantai (jei kalba nerasta): 'en_US=' arba '*='.
+#              Jei kalba nerasta, išvedama '*=' reiškmė.
 #              Argumentai po skirtuko '--' naudojami printf šablonui užpildyti.
 #
 # Description: Selects a message matching --lang=*, -lang=*, -l=*, or $LANG.
-#              Fallback order if locale is not found: 'en_US=' then '*='.
+#              Fallback if locale is not found: '*='.
 #              Arguments after the '--' delimiter populate the printf template.
 #
 # Naudojimas / Usage:
-#  lang_msg -l=lt_LT "lt_LT=Sveiki, %s!" "en_US=Hello, %s!" -- "Jonai"
-#  lang_msg "lt_LT=Klaida" "*=Default error"
+#  lang_msg -l=lt_LT "lt_LT=Sveiki, %s!" "*=Hello, %s!" -- "Jonai"
+#  lang_msg "lt_LT=Numatytoji klaida" "*=Default error"
 # ==========================================================================================
 lang_msg() (
   # 1. Nustatome kalbos kodą iš pirmojo argumento arba $LANG
@@ -74,7 +75,7 @@ lang_msg() (
       lang_code="${LANG%.*}"
       ;;
   esac
-  : "${lang_code:=en_US}"
+  : "${lang_code:="*"}"
 
   if [ $# -lt 1 ]; then
     _lang_msg \
@@ -85,12 +86,13 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
     return 2
   fi
 
-  # 2. Surenkame pranešimų argumentus iki skirtuko '--'
-  # 2. Collect message arguments until the '--' delimiter
+  # 2. Atskiriame pranešimų argumentus nuo likusių (pagal skirtuką '--')
+  # 2. Separate message arguments from other (by delimiter '--')
   messages="${NL}$(printf '%s\n' "$@")${NL}"
   has_values="false"
   values=""
 
+  # 2. Atskiriame  
   case "${messages}" in
     (*"${NL}--${NL}"*)
       has_values="true"
@@ -99,13 +101,10 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
       ;;
   esac
 
-  # 3. Atsarginių kalbų paieška: <lang_code>= -> en_US= -> *=
-  # 3. Fallback resolution: <lang_code>= -> en_US= -> *=
+  # 3. Atsarginių kalbų paieška: <lang_code>= -> *=
+  # 3. Fallback resolution: <lang_code>= -> *=
   case "${messages}" in
     ( *"${NL}${lang_code}="* )
-      ;;
-    ( *"${NL}en_US="* )
-      lang_code="en_US"
       ;;
     ( *"${NL}*="* )
       lang_code="*"
@@ -134,15 +133,15 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
   # 5. If arguments remain after '--', format the printf template
   if [ $# -gt 0 ]; then
     result="$(printf "${pattern}${RS}" "$@")"
-    printf '%s\n' "${result%%"${RS}"*}"
+    printf '%s' "${result%%"${RS}"*}"
     return 0
   fi
 
-  printf '%b\n' "${pattern}"
+  printf '%b' "${pattern}"
 )
 
 # ===============================================================================
-# Funkcija / Function: function_exist
+# Funkcija / Function: function_not_exist
 # Aprašymas:   Patikrina, ar nurodyta apvalkalo (shell) funkcija jau yra deklaruota.
 #              Jei funkcija egzistuoja, į standartinį klaidų srautą (stderr) išvedamas
 #              įspėjimas ir grąžinamas klaidos kodas 1.
@@ -167,7 +166,7 @@ Usage: lang_msg (--lang=|-lang=|-l=)=<language code> <message> [message2...] [--
 #              0 - Function does not exist (safe to define)
 #              1 - Function already exists (will be overwritten)
 # ===============================================================================
-function_exist() {
+function_not_exist() {
   lib_file_path=""
   # Tikrinama, ar pirmasis argumentas nurodo biblioteką.
   # Check if the first argument specifies a library.
@@ -178,7 +177,7 @@ function_exist() {
       lib_file_path="${1#*=}"
       pattern="$(lang_msg \
         "lt_LT=ĮSPĖJIMAS! Biblioteka '%s' mėgina perrašyti šias funkcijas: %s" \
-        "en_US=WARNING! Library '%s' attempts to overwrite this functions: %s" \
+        "*=WARNING! Library '%s' attempts to overwrite this functions: %s" \
         -- "${lib_file_path}" "%s")"
       # Pirmasis argumentas pašalinamas iš parametrų sąrašo.
       # Remove the first argument from the positional parameters list.
@@ -187,7 +186,7 @@ function_exist() {
     ( * )
       pattern="$(lang_msg \
         "lt_LT=ĮSPĖJIMAS! Egzistuojančios funkcijos: %s!" \
-        "en_US=WARNING! The existing functions: %s!" )"
+        "*=WARNING! The existing functions: %s!" )"
       ;;
   esac
 
@@ -195,16 +194,14 @@ function_exist() {
   func_list=""
 
   for func_name in "$@"; do
-    case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
-      ( "${func_name} is a function"* )
-        func_list="${func_list}${func_list:+", "}'${func_name}'"
-        failed=$((failed + 1))
-        ;;
-    esac
+    if cmd_result="$(command -v "${func_name}")" && [ "${cmd_result}" = "${func_name}" ] ; then
+      func_list="${func_list}${func_list:+", "}'${func_name}'"
+      failed=$((failed + 1))
+    fi
   done
 
   if [ "${failed}" -gt 0 ] && [ -n "${func_list}" ]; then
-    printf "${pattern}\n" "${func_list}" >&2
+    printf "${pattern}" "${func_list}" >&2
     return 1
   fi
 }
@@ -286,18 +283,18 @@ file_exist() {
 # =====================================================================================
 is_script_sourced()(
   if [ "$#" -lt 2 ]; then
-    lang_msg  'lt_LT=KLAIDA! Funkcija `is_script_sourced` reikalauja 2 argumentų, pateikta: %s' \
-              '*=ERROR! Function `is_script_sourced` requires 2 arguments, provided: %s' \
+    lang_msg  "lt_LT=\nKLAIDA! Funkcija 'is_script_sourced' reikalauja 2 argumentų, pateikta: %s\n" \
+              "*=\nERROR! Function 'is_script_sourced' requires 2 arguments, provided: %s\n" \
               -- "$#" >&2
     return 2
   fi
 
-  script_name="$1"
-  name_to_check="$2"
-  if [ "${script_name##*/}" = "${name_to_check}" ]; then
-    lang_msg  'lt_LT=KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . %s' \
-              '*=ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . %s' \
-              -- "${script_name}" >&2
+  RUNNING_SCRIPT="$1"
+  CURRENT_SCRIPT="$2"
+  if [ "${RUNNING_SCRIPT##*/}" = "${CURRENT_SCRIPT}" ]; then
+    lang_msg  "lt_LT=\nKLAIDA! Failas '%s' - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite ją kaip šaltinį:\n\n  '. %s'" \
+              "*=\nERROR! File '%s' is a library and cannot be executed directly.\nPlease source it instead:\n\n  '. %s'" \
+              -- "${RUNNING_SCRIPT}" "${RUNNING_SCRIPT}" >&2
     return 1
   fi
 )
