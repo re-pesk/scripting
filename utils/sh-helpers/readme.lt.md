@@ -25,7 +25,7 @@ POSIX `sh` suderinama pagalbinė apvalkalo (shell) biblioteka, skirta daugiakalb
 ## Savybės
 
 * **Pakartotinio įkėlimo ir tiesioginio vykdymo apsauga:** Naudoja aplinkos kintamąjį `SH_HELPERS`, kad biblioteka nebūtų įterpta kelis kartus, ir blokuoja tiesioginį failo paleidimą.
-* **Lokalizuoti pranešimai (`lang_msg`):** Automatiškai parenka tekstą pagal `--lang=`, `-lang=`, `-l=` parametrą arba sistemos `$LANG` kintamąjį su atsargine paieškos grandine (`<kalba>=` -> `en_US=` -> `*=`) ir `printf` šablonų palaikymu.
+* **Lokalizuoti pranešimai (`lang_msg`):** Automatiškai parenka tekstą pagal `--lang=`, `-lang=`, `-l=` parametrą arba sistemos `$LANG` kintamąjį su atsargine paieškos grandine (`<kalba>=` -> `*=`) ir `printf` šablonų palaikymu.
 * **Funkcijų perrašymo kontrolė (`function_exist`):** Patikrina, ar funkcija jau deklaruota dabartinėje aplinkoje, ir įspėja apie galimą konfliktą.
 * **Failų prieinamumo patikra (`file_exist`):** Patikrina, ar vienas ar keli nurodyti failai egzistuoja ir yra nuskaitomi, palaikant neprivalomą bazinio katalogo parametrą.
 * **Tiesioginio vykdymo kontrolė (`is_script_sourced`):** Saugiklio funkcija, patikrinanti, ar scenarijus buvo įterptas kaip biblioteka, ir blokuojanti tiesioginį jo paleidimą.
@@ -55,14 +55,14 @@ DEBUG=1 . ./lib/sh-helpers.sh
 Išrenka pranešimo tekstą arba `printf` šabloną pagal nurodytą kalbos parametrą arba aplinkos kintamąjį `$LANG`.
 
 * **Kalbos nustatymas:** Jei pirmasis argumentas atitinka `--lang=*`, `-lang=*` arba `-l=*`, naudojama jame nurodyta kalba. Priešingu atveju naudojamas `$LANG` (jei nenustatytas – `en_US`).
-* **Atsarginių variantų eiliškumas:** Jei nurodyta kalba nerasta, pirmiausia ieškoma `en_US=`, o jei ir jo nėra – universalaus šablono `*=`. Jei nerastas nė vienas atitikmuo, funkcija grąžina kodą `1`.
+* **Atsarginių variantų eiliškumas:** Jei nurodyta kalba nerasta, ieškoma universalaus šablono `*=`. Jei nerastas nė vienas atitikmuo, funkcija grąžina kodą `1`.
 * **Šablonų formatavimas:** Visi argumentai po skirtuko `--` perduodami komandai `printf` šablonui užpildyti. Išvedama tik pirmoji suformatuota eilutė, todėl pertekliniai argumentai nesukuria šablono dublikatų.
 
 **Pavyzdžiai:**
 
 ```sh
 # 1. Naudojant aplinkos kintamąjį \$LANG
-LANG="lt_LT.UTF-8" lang_msg "lt_LT=Operacija sėkminga" "en_US=Operation successful"
+LANG="lt_LT.UTF-8" lang_msg "lt_LT=Operacija sėkminga" "*=Operation successful"
 
 # 2. Tiesiogiai nurodant kalbą ir universalų atsarginį pranešimą (*=)
 lang_msg -l=fr_FR "lt_LT=Klaida" "*=Default error"
@@ -70,7 +70,7 @@ lang_msg -l=fr_FR "lt_LT=Klaida" "*=Default error"
 # 3. Naudojant printf šabloną su parametrais po skirtuko '--'
 lang_msg --lang=lt_LT.UTF-8 \
   "lt_LT=Failas '%s' turi %d eilučių" \
-  "en_US=File '%s' has %d lines" \
+  "*=File '%s' has %d lines" \
   -- "ataskaita.txt" 42
 ```
 
