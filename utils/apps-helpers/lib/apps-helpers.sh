@@ -3,9 +3,8 @@
 
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
 # Internal helper function for test runner localization
-case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
-  (*function*) ;;
-  (*)
+case "$(command -v "_lang_msg")" in
+  ("") 
     _lang_msg() {
       case "${LANG%.*}" in
         (lt_LT) printf '%b' "$1" ;;
@@ -13,18 +12,21 @@ case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
       esac
     }
     ;;
+  (*)
+    ;;
 esac
+
+CURRENT_FILE='apps-helpers.sh'
 
 # Saugiklis, užtikrinantis kad šis failas bus naudojamas tik kaip įterptoji biblioteka.
 # Vykdant tiesiogiai, $0 saugomas failo pavadinimas atitinka šį saugiklį.
 # Guard clause to ensure this file is ONLY used as a sourced library.
 # If executed directly, $0 will contain the script name, matching this guard.
-running_script="$0"
-this_file_name='apps-helpers.sh'
-case "${running_script##*/}" in
-  ("${this_file_name}")
-    _lang_msg "KLAIDA! Šis failas - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite jį kaip šaltinį: . ${running_script}" \
-              "ERROR! This file is a library and cannot be executed directly.\nPlease source it instead: . ${running_script}" >&2
+RUNNING_SCRIPT="$0"
+case "${RUNNING_SCRIPT##*/}" in
+  ("${CURRENT_FILE}")
+    _lang_msg "\nKLAIDA! Failas '${RUNNING_SCRIPT}' - tai biblioteka, neleidžiama vykdyti tiesiogiai.\nĮterpkite ją kaip šaltinį:\n\n  '. ${RUNNING_SCRIPT}'\n\n" \
+              "\nERROR! File '${RUNNING_SCRIPT}' is a library and cannot be executed directly.\nPlease source it instead:\n\n  '. ${RUNNING_SCRIPT}'\n\n" >&2
     exit 1
     ;;
 esac
@@ -33,12 +35,12 @@ esac
 # If variable APPS_HELPERS exists and is equal to "true", sourcing of file is terminated.
 if [ "${APPS_HELPERS}" = "true" ]; then
   if [ "${DEBUG}" = 1 ]; then
-    _lang_msg "Saugiklis: failas '${this_file_name}' jau buvo įkeltas. Ciklas nutrauktas." \
-              "Safeguard: file '${this_file_name}' has already been loaded. The cycle was terminated."  >&2
+    _lang_msg "\nPRANEŠIMAS! Failas '${CURRENT_FILE}' jau įterptas. Pakartotinis įterpimas nutrauktas.\n\n" \
+              "\nINFO! File '${CURRENT_FILE}' has already been sourced. Re-sourcing was terminated.\n\n"  >&2
   fi
   return 0 2>/dev/null || exit 1
 fi
-unset -v this_file_name running_script
+unset -v CURRENT_FILE RUNNING_SCRIPT
 
 APPS_HELPERS="true"
 
@@ -62,8 +64,8 @@ check_apps_lib_var(){
   if [ -z "${APPS_LIB}" ]; then
     # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
     # Output error message to stderr (in Lithuanian or English based on LANG).
-    _lang_msg "KLAIDA! Aplinkos kintamasis APPS_LIB nėra nustatytas!" \
-              "ERROR! Environment variable APPS_LIB is not set!" >&2
+    _lang_msg "\nKLAIDA! Aplinkos kintamasis APPS_LIB nenustatytas!\n\n" \
+              "\nERROR! Environment variable APPS_LIB is not set!\n\n" >&2
     # Grįžtama iš funkcijos su klaidos kodu 1.
     # Return from the function with exit code 1.
     return 1
@@ -75,8 +77,8 @@ check_apps_lib_var(){
   if [ ! -d "${APPS_LIB}" ]; then
     # Išvedamas klaidos pranešimas su neegzistuojančio katalogo keliu.
     # Output error message with the missing directory path.
-    _lang_msg "KLAIDA! Aplinkos kintamajame APPS_LIB įrašytas katalogas '${APPS_LIB}' neegzistuoja!" \
-              "ERROR! The directory '${APPS_LIB}' specified in the environment variable APPS_LIB does not exist!" >&2
+    _lang_msg "\nKLAIDA! Aplinkos kintamajame APPS_LIB įrašytas katalogas '${APPS_LIB}' neegzistuoja!\n\n" \
+              "\nERROR! The directory '${APPS_LIB}' specified in the environment variable APPS_LIB does not exist!\n\n" >&2
     # Grįžtama iš funkcijos su klaidos kodu 1.
     # Return from the function with exit code 1.
     return 1
@@ -103,8 +105,8 @@ check_lib() {
   if [ "$#" -lt 1 ]; then
     # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
     # Output error message to stderr (in Lithuanian or English based on LANG).
-    _lang_msg "KLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!" \
-              "ERROR! No library name was provided!" >&2
+    _lang_msg "\nKLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!\n\n" \
+              "\nERROR! No library name was provided!\n\n" >&2
     # Nutraukiamas scenarijaus darbas su klaidos kodu 2.
     # Exit the script with error code 2.
     return 2
@@ -117,8 +119,8 @@ check_lib() {
     if [ ! -f "${APPS_LIB}/${file_name}" ]; then
       # Išvedamas klaidos pranešimas į stderr (lietuvių arba anglų k. pagal LANG).
       # Output error message to stderr (in Lithuanian or English based on LANG).
-      _lang_msg "KLAIDA! Kataloge '${APPS_LIB}' failo '${file_name}' nėra!" \
-                "ERROR! File '${file_name}' was not found in directory '${APPS_LIB}'!" >&2
+      _lang_msg "\nKLAIDA! Kataloge '${APPS_LIB}' bibliotekos '${file_name}' nėra!\n" \
+                "\nERROR! Library '${file_name}' was not found in directory '${APPS_LIB}'!\n" >&2
       # Padidinamas nerastų failų skaitiklis.
       # Increment the missing files counter.
       errors="$((errors + 1))"
@@ -128,6 +130,7 @@ check_lib() {
   # Jeigu buvo nerastų failų, išeinama su klaidos kodu 1.
   # If any files were not found, the program exits with error code 1.
   if [ "${errors}" -gt 0 ]; then
+    echo "" >&2
     return 1
   fi
 }

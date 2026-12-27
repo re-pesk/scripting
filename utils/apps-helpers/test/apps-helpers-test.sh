@@ -4,6 +4,9 @@
 
 DEBUG=0
 
+NL='
+'
+
 # ==============================================================================
 # Failas:      test/apps-lib-test.sh
 # Aprašymas:   Automatiniai testai funkcijoms check_apps_lib_var ir check_lib.
@@ -17,9 +20,8 @@ DEBUG=0
 # ==============================================================================
 # Vidinė pagalbinė funkcija testų pranešimų lokalizavimui
 # Internal helper function for test runner localization
-case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
-  (*function*) ;;
-  (*)
+case "$(command -v "_lang_msg")" in
+  ("") 
     _lang_msg() {
       case "${LANG%.*}" in
         (lt_LT) printf '%b' "$1" ;;
@@ -27,6 +29,7 @@ case "$(LC_ALL=C type _lang_msg 2>/dev/null)" in
       esac
     }
     ;;
+  (*) ;;
 esac
 
 # Nustatomas fizinis testų katalogas ir bibliotekos katalogas
@@ -37,7 +40,7 @@ case "$0" in
 esac
 
 PROJECT_LIB_DIR="$(CDPATH='' cd -P -- "${PROJECT_TEST_DIR}/../lib" && pwd -P)" || exit 1
-TESTED_LIB="${PROJECT_LIB_DIR}/apps-helpers.sh"
+export TESTED_LIB="${PROJECT_LIB_DIR}/apps-helpers.sh"
 
 if [ ! -f "${TESTED_LIB}" ]; then
   # shellcheck disable=SC2059
@@ -65,49 +68,58 @@ trap '[ -n "${TMP_TEST_DIR}" ] && rm -rf "${TMP_TEST_DIR}"' EXIT INT TERM
 # Helper function to run a test and verify its exit status and output
 # ==============================================================================
 run_test() {
-  test_name="$1"
+  test_desc="$1"
   expected_exit="$2"
-  expected_msg="$3"
-  shift 3
+  expected_msg="[$3]"
+  cmd="$4"
+  shift 4
+  
 
   # Vykdoma sub-procese, kad 'exit 1' nenutrauktų pagrindinio testų scenarijaus
   # Run in a subshell so 'exit 1' does not terminate the main test script
-  output="$("$@" 2>&1)"
+  actual_msg="$(
+      printf '['
+      printf '. "%s"\n%s\n' "${TESTED_LIB}" "${cmd}" | sh -s -- "$@" 2>&1
+      exit_code=$?
+      printf ']'
+      exit "${exit_code}"
+  )"
   actual_exit="$?"
+
+  if [ "${DEBUG}" = 1 ];then
+    cat <<STR
+expected_msg: ${expected_msg}
+actual_msg:   ${actual_msg}
+STR
+  fi
 
   if [ "${actual_exit}" -ne "${expected_exit}" ]; then
     # shellcheck disable=SC2059
-    _lang_msg "[NEPAVYKO] ${test_name}\n" "[FAILED] ${test_name}\n" >&2
-    # shellcheck disable=SC2059
-    _lang_msg "  Tikėtasi kodo: ${expected_exit}, Gauta: ${actual_exit}\n" \
-              "  Expected exit: ${expected_exit}, Actual: ${actual_exit}\n" >&2 
-    # shellcheck disable=SC2059
-    _lang_msg "  Išvestis: ${output}\n" \
-              "  Output: ${output}\n" >&2
+    _lang_msg "[NEPRAĖJO] ${test_desc}\n" "[FAIL] ${test_desc}\n" >&2
+
+    printf '  %s: %s, %s: %s\n' \
+      "$(_lang_msg "Tikėtasi kodo" "Expected exit")" "${expected_exit}" \
+      "$(_lang_msg "gautas kodas" "actual exit")" "${actual_exit}" >&2
+    printf "  %s: %s\n" \
+      "$(_lang_msg "Gautas tekstas" "Actual text")" "${actual_msg}" >&2
     TESTS_FAILED=$((TESTS_FAILED + 1))
-    return
+    return 0
   fi
 
-  if [ -n "${expected_msg}" ]; then
-    case "${output}" in
-      (*"${expected_msg}"*) ;;
-      (*)
-        # shellcheck disable=SC2059
-        _lang_msg "[NEPAVYKO] ${test_name}\n" "[FAILED] ${test_name}\n" >&2
-        # shellcheck disable=SC2059
-        _lang_msg "  Tikėtasi teksto: '${expected_msg}'\n" \
-                  "  Expected substring: '${expected_msg}'\n" >&2
-        # shellcheck disable=SC2059
-        _lang_msg "  Gauta išvestis: '${output}'\n" \
-                  "  Actual output: '${output}'\n" >&2
-        TESTS_FAILED=$((TESTS_FAILED + 1))
-        return
-        ;;
-    esac
+  if [ "${actual_msg}" != "${expected_msg}" ]; then
+    # shellcheck disable=SC2059
+    _lang_msg "[NEPRAĖJO] ${test_desc}\n" "[FAIL] ${test_desc}\n" >&2
+    # shellcheck disable=SC2059
+    printf "  %s: %s\n" \
+      "$(_lang_msg "Tikėtasi teksto" "Expected text")" "${expected_msg}" >&2
+    printf "  %s: %s\n" \
+      "$(_lang_msg "Gautas tekstas" "Actual text")" "${actual_msg}" >&2
+    TESTS_FAILED=$((TESTS_FAILED + 1))
+    return 0
   fi
 
   # shellcheck disable=SC2059
-  _lang_msg "[PAVYKO]   ${test_name}\n" "[PASSED]   ${test_name}\n" >&2
+  _lang_msg "[PRAĖJO]   ${test_desc}\n" "[PASS] ${test_desc}\n" >&2
   TESTS_PASSED=$((TESTS_PASSED + 1))
 }
 
@@ -127,125 +139,93 @@ touch "${TMP_TEST_DIR}/lib2.sh"
 # ------------------------------------------------------------------------------
 
 # Testas 1.1: APPS_LIB nenustatytas (anglų k.)
-test_1_1() {
-  unset APPS_LIB
-  LANG=C check_apps_lib_var
-}
 run_test "$(_lang_msg \
   "check_apps_lib_var: APPS_LIB nenustatytas (EN)\n\n" \
   "check_apps_lib_var: APPS_LIB unset (EN)\n\n")" \
-  1 "ERROR! Environment variable APPS_LIB is not set!" test_1_1
+  1 "${NL}ERROR! Environment variable APPS_LIB is not set!${NL}${NL}" \
+  "unset APPS_LIB; LANG=C check_apps_lib_var"
 
 # Testas 1.2: APPS_LIB nenustatytas (lietuvių k.)
-test_1_2() {
-  APPS_LIB=""
-  LANG=lt_LT.UTF-8 check_apps_lib_var
-}
 run_test "$(_lang_msg \
   "check_apps_lib_var: APPS_LIB tuščias (LT)" \
   "check_apps_lib_var: APPS_LIB empty (LT)")" \
-  1 "KLAIDA! Aplinkos kintamasis APPS_LIB nėra nustatytas!" test_1_2
+  1 "${NL}KLAIDA! Aplinkos kintamasis APPS_LIB nenustatytas!${NL}${NL}" \
+  "APPS_LIB=''; LANG=lt_LT.UTF-8 check_apps_lib_var"
 
 # Testas 1.3: APPS_LIB nurodo neegzistuojantį katalogą (anglų k.)
-test_1_3() {
-  APPS_LIB="${TMP_TEST_DIR}/neegzistuojantis_katalogas"
-  LANG=C check_apps_lib_var
-}
 run_test "$(_lang_msg \
   "check_apps_lib_var: Katalogas neegzistuoja (EN)" \
   "check_apps_lib_var: Directory does not exist (EN)")" \
-  1 "does not exist!" test_1_3
+  1 "${NL}ERROR! The directory '${TMP_TEST_DIR}/neegzistuojantis_katalogas' specified in the environment variable APPS_LIB does not exist!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}/neegzistuojantis_katalogas; LANG=C check_apps_lib_var"
 
 # Testas 1.4: APPS_LIB nurodo neegzistuojantį katalogą (lietuvių k.)
-test_1_4() {
-  APPS_LIB="${TMP_TEST_DIR}/neegzistuojantis_katalogas"
-  LANG=lt_LT.UTF-8 check_apps_lib_var
-}
 run_test "$(_lang_msg \
   "check_apps_lib_var: Katalogas neegzistuoja (LT)" \
   "check_apps_lib_var: Directory does not exist (LT)")" \
-  1 "neegzistuoja!" test_1_4
+  1 "${NL}KLAIDA! Aplinkos kintamajame APPS_LIB įrašytas katalogas '${TMP_TEST_DIR}/neegzistuojantis_katalogas' neegzistuoja!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}/neegzistuojantis_katalogas; LANG=lt_LT.UTF-8 check_apps_lib_var"
 
 # Testas 1.5: APPS_LIB teisingai nustatytas ir katalogas egzistuoja
-test_1_5() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  check_apps_lib_var
-}
 run_test "$(_lang_msg \
   "check_apps_lib_var: Teisingas katalogas (Sėkmė)" \
   "check_apps_lib_var: Valid directory (Success)")" \
-  0 "" test_1_5
+  0 "" \
+  "APPS_LIB=${TMP_TEST_DIR}; check_apps_lib_var"
 
 # ------------------------------------------------------------------------------
 # 2. check_lib testai / Tests for check_lib
 # ------------------------------------------------------------------------------
 
 # Testas 2.1: Nepateiktas nė vienas argumentas (anglų k.)
-test_2_1() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  LANG=C check_lib
-}
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (EN)" \
   "check_lib: No arguments provided (EN)")" \
-  2 "ERROR!" test_2_1
+  2 "${NL}ERROR! No library name was provided!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}; LANG=C check_lib"
 
 # Testas 2.2: Nepateiktas nė vienas argumentas (lietuvių k.)
-test_2_2() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  LANG=lt_LT.UTF-8 check_lib
-}
 run_test "$(_lang_msg \
   "check_lib: Nepateikti argumentai (LT)" \
   "check_lib: No arguments provided (LT)")" \
-  2 "KLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!" test_2_2
+  2 "${NL}KLAIDA! Nepateiktas nė vienas bibliotekos pavadinimas!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}; LANG=lt_LT.UTF-8 check_lib"
 
 # Testas 2.3: Vienas failas egzistuoja
-test_2_3() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  check_lib "lib1.sh"
-}
 run_test "$(_lang_msg \
   "check_lib: Vienas egzistuojantis failas (Sėkmė)" \
   "check_lib: Single existing file (Success)")" \
-  0 "" test_2_3
+  0 "" \
+  "APPS_LIB=${TMP_TEST_DIR}; check_lib lib1.sh"
 
 # Testas 2.4: Keli failai egzistuoja
-test_2_4() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  check_lib "lib1.sh" "lib2.sh"
-}
 run_test "$(_lang_msg \
   "check_lib: Keli egzistuojantys failai (Sėkmė)" \
   "check_lib: Multiple existing files (Success)")" \
-  0 "" test_2_4
+  0 "" \
+  "APPS_LIB=${TMP_TEST_DIR}; check_lib lib1.sh lib2.sh"
 
 # Testas 2.5: Vienas iš failų neegzistuoja (lietuvių k.)
-test_2_5() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  LANG=lt_LT.UTF-8 check_lib "lib1.sh" "missing_lib.sh"
-}
 run_test "$(_lang_msg \
   "check_lib: Trūksta vieno iš failų (LT)" \
   "check_lib: One file missing (LT)")" \
-  1 "failo 'missing_lib.sh' nėra!" test_2_5
+  1 "${NL}KLAIDA! Kataloge '${TMP_TEST_DIR}' bibliotekos 'missing_lib.sh' nėra!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}; LANG=lt_LT.UTF-8 check_lib lib1.sh missing_lib.sh"
 
 # Testas 2.6: Keli failai neegzistuoja (tikrinama, ar išvedamos kelios klaidos)
-test_2_6() {
-  APPS_LIB="${TMP_TEST_DIR}"
-  LANG=lt_LT.UTF-8 check_lib "missing1.sh" "missing2.sh"
-}
 run_test "$(_lang_msg \
   "check_lib: Trūksta kelių failų (LT)" \
   "check_lib: Multiple files missing (LT)")" \
-  1 "failo 'missing2.sh' nėra!" test_2_6
+  1 "${NL}KLAIDA! Kataloge '${TMP_TEST_DIR}' bibliotekos 'missing1.sh' nėra!${NL}
+KLAIDA! Kataloge '${TMP_TEST_DIR}' bibliotekos 'missing2.sh' nėra!${NL}${NL}" \
+  "APPS_LIB=${TMP_TEST_DIR}; LANG=lt_LT.UTF-8 check_lib missing1.sh missing2.sh"
 
 # ==============================================================================
 # Testų suvestinė / Test Summary
 # ==============================================================================
 printf '\n%s\n' "=================================================="
 printf '%s' \
-  "$(_lang_msg "Rezultatai: Pavyko: ${TESTS_PASSED}, Nepavyko: ${TESTS_FAILED}" \
+  "$(_lang_msg "Rezultatai: Praėjo: ${TESTS_PASSED}, Nepraėjo: ${TESTS_FAILED}" \
                "Results: Passed: ${TESTS_PASSED}, Failed: ${TESTS_FAILED}")" >&2
 printf '\n%s\n\n' "=================================================="
 
